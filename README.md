@@ -1,4 +1,4 @@
-# MentorUP — React prototype
+# MentorUp — React prototype
 
 A responsive React website prototype for the DemirBank leadership presentation. It contains sample learning, mentor, team, calendar, rewards, and profile screens. The information and AI replies are demo content; no bank systems or real AI service are connected.
 

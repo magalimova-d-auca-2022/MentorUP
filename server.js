@@ -29,5 +29,5 @@ const server = http.createServer((request, response) => {
 });
 
 server.listen(port, () => {
-  console.log(`MentorUP is running at http://localhost:${port}`);
+  console.log(`MentorUp is running at http://localhost:${port}`);
 });

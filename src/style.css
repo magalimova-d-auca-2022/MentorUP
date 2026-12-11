@@ -184,6 +184,34 @@ input:focus-visible {
     gap: 10px
 }
 
+.language-switcher {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff
+}
+
+.language-switcher button {
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 8px;
+    background: transparent;
+    color: #777e88;
+    font-size: 10px;
+    font-weight: 800
+}
+
+.language-switcher button.active {
+    background: var(--red);
+    color: #fff
+}
+
+.language-switcher button:focus-visible {
+    outline-offset: 1px
+}
+
 .points {
     color: var(--red);
     font-weight: 800;
@@ -1362,15 +1390,16 @@ footer span {
 
     .nav-item {
         min-height: 52px;
-        min-width: 65px;
-        max-width: 75px;
+        min-width: 76px;
+        max-width: 98px;
         padding: 4px 6px;
         display: flex;
         flex-direction: column;
         justify-content: center;
         gap: 1px;
         text-align: center;
-        font-size: 9px
+        font-size: 8px;
+        line-height: 1.1
     }
 
     .nav-icon {
