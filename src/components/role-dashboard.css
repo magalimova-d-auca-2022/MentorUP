@@ -1,0 +1,13 @@
+.role-dashboard { display: grid; gap: 14px; }
+.role-dashboard h2, .role-dashboard p { margin: 0; }
+.role-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.role-stat-grid article, .role-action-list article { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 8px; }
+.role-stat-grid strong { font-size: 30px; color: var(--red); }
+.role-stat-grid span, .role-action-list span { color: var(--muted); }
+.role-action-list { display: grid; gap: 10px; }
+.role-action-list button { justify-self: start; }
+.role-action-list label { display: grid; gap: 6px; }
+.role-action-list textarea { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+.role-preview { border-left: 3px solid var(--red); padding: 0 14px; line-height: 1.5; }
+.role-action-list input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+.role-action-list > label { display: grid; gap: 6px; }

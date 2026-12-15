@@ -1,0 +1,26 @@
+.auth-page { min-height: 100vh; background: #f6f7f8; }
+.auth-header { display: flex; justify-content: space-between; align-items: center; padding: 22px clamp(20px, 5vw, 80px); background: white; border-bottom: 1px solid var(--line); }
+.auth-layout { max-width: 1120px; margin: auto; padding: clamp(24px, 5vw, 76px) 24px; display: grid; grid-template-columns: .9fr 1fr; gap: clamp(24px, 5vw, 80px); align-items: start; }
+.auth-intro { padding: 32px 0; }
+.auth-intro h1 { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.08; letter-spacing: -.045em; margin: 16px 0; }
+.auth-intro p { font-size: 19px; color: var(--muted); line-height: 1.55; }
+.auth-card h2 { margin: 0 0 8px; }
+.auth-form, .auth-form label { display: grid; gap: 8px; }
+.auth-form { gap: 16px; margin: 22px 0; }
+.auth-form label { font-size: 14px; font-weight: 600; }
+.auth-form input { width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.password-field { display: flex; position: relative; }
+.password-field input { padding-right: 95px; }
+.password-field button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--red); border: 0; background: transparent; font-size: 13px; }
+.auth-error { color: var(--red); margin: 0; font-size: 14px; }
+.auth-demo { border-top: 1px solid var(--line); padding-top: 18px; }
+.auth-demo p, .auth-support { font-size: 14px; line-height: 1.5; }
+.demo-account-list { display: grid; gap: 6px; }
+.demo-account-list button { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink); text-align: left; }
+.demo-account-list button:hover { border-color: var(--red); color: var(--red); }
+.demo-account-list button span:first-child { display: grid; gap: 2px; }
+.demo-account-list small, .auth-support { color: var(--muted); }
+.auth-demo details { font-size: 13px; margin-top: 12px; }
+.auth-demo summary { cursor: pointer; color: var(--red); }
+@media (max-width: 760px) { .auth-layout { grid-template-columns: 1fr; } .auth-intro { padding: 0; } }
+.auth-header .brand { padding: 0; }

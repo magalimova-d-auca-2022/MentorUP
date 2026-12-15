@@ -1,0 +1,26 @@
+.role-switcher { position: relative; }
+.role-switch-trigger { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.role-trigger-copy { display: grid; gap: 2px; min-width: 0; }
+.role-trigger-copy b, .role-trigger-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role-trigger-copy small { font-weight: 500; }
+.role-trigger-chevron { color: var(--muted); font-size: 15px; }
+.role-switch-trigger:hover .role-trigger-chevron { color: var(--red); }
+.role-switch-menu { position: absolute; left: 0; bottom: calc(100% + 8px); width: min(232px, 85vw); padding: 8px; background: white; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 35px rgba(25,32,46,.14); z-index: 20; }
+.role-menu-heading { padding: 7px 9px 9px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.role-switch-menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-radius: 8px; padding: 10px; text-align: left; background: transparent; color: var(--ink); font-size: 14px; }
+.role-switch-menu button:hover, .role-switch-menu button[aria-checked="true"] { background: var(--red-soft); color: var(--red); }
+.role-switch-menu button[aria-checked="true"] { font-weight: 700; }
+.role-switch-menu .role-menu-profile { margin-top: 5px; border-top: 1px solid var(--line); border-radius: 0; color: var(--red); font-weight: 700; }
+.mobile-role-switcher { display: none; }
+.workspace-overview { display: grid; gap: 12px; }
+.workspace-overview h2, .workspace-overview p { margin: 4px 0 0; }
+.workspace-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+  .topbar { position: relative; z-index: 6; }
+  .mobile-role-switcher { display: block; position: static; }
+  .mobile-role-switcher .role-switch-trigger { padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: white; gap: 4px; }
+  .mobile-role-switcher .role-trigger-copy { display: none; }
+  .mobile-role-switcher .role-switch-menu { top: calc(100% + 8px); bottom: auto; left: auto; right: 0; width: min(270px, calc(100vw - 32px)); }
+  .top-actions > .profile-btn { display: none; }
+}
+.role-switch-menu button[aria-pressed="true"] { background: var(--red-soft); color: var(--red); font-weight: 700; }

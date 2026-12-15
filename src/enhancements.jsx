@@ -5,6 +5,9 @@ import 'leaflet/dist/leaflet.css';
 import './enhancements.css';
 import './employeeDirectory.css';
 import { employeeDirectory } from './data/employeeDirectory.js';
+import { learning } from './data/learningModules.js';
+import { Localized, translateText as t } from './i18n.jsx';
+import { DepositExpertTraining } from './components/DepositExpertTraining.jsx';
 
 const cities = [
     {
@@ -85,6 +88,21 @@ function MapCamera({ city }) {
     return null;
 }
 
+function LocalizedZoomControl({ language }) {
+    const map = useMap();
+
+    useEffect(() => {
+        const control = L.control.zoom({
+            zoomInTitle: language === 'ru' ? 'Увеличить масштаб' : 'Zoom in',
+            zoomOutTitle: language === 'ru' ? 'Уменьшить масштаб' : 'Zoom out',
+        });
+        control.addTo(map);
+        return () => control.remove();
+    }, [language, map]);
+
+    return null;
+}
+
 const org = {
     Aurora: ['IT / Technology', 'Data Analysts', 'Contact Center'],
     Diligent: ['Processing', 'Anti-Fraud'],
@@ -99,7 +117,7 @@ const descriptions = {
     Marketing: 'Marketing support for bank branches and their customer outreach.',
     Compliance: 'Support for compliance with applicable requirements and internal policies.', 'Information Security': 'Protection of information and digital systems.', 'Risk Management': 'Identification and monitoring of risks.', HR: 'Recruitment, onboarding, and employee development.', 'Business Transformation': 'Business process improvement and change initiatives.', 'Online Lending': 'Online lending services and processes.',
 };
-export function MapSection({ initialView = 'branches' }) {
+export function MapSection({ initialView = 'branches', language = 'ru', employees = employeeDirectory }) {
     const [view, setView] = useState(initialView);
     const [city, setCity] = useState(cities[0]);
     const [branch, setBranch] = useState(0);
@@ -107,14 +125,15 @@ export function MapSection({ initialView = 'branches' }) {
     const [department, setDepartment] = useState(null);
     const [zoom, setZoom] = useState(1);
     const [directoryMode, setDirectoryMode] = useState('directory');
-    const [directoryDivision, setDirectoryDivision] = useState('Liverpool');
-    const [directoryDepartment, setDirectoryDepartment] = useState('HR');
+    const directoryOptions = employees.filter(p => org[p.division]?.includes(p.department));
+    const [directoryDivision, setDirectoryDivision] = useState(directoryOptions[0]?.division || '');
+    const [directoryDepartment, setDirectoryDepartment] = useState(directoryOptions[0]?.department || '');
     const [employeeQuery, setEmployeeQuery] = useState('');
     const [activeEmployee, setActiveEmployee] = useState(null);
     const branchInfo = city.branches[branch] || city.branches[0];
 
     return (
-        <section className="panel">
+        <Localized language={language}><section className="panel">
             <div className="section-head">
                 <div>
                     <span className="eyebrow">ЗНАКОМСТВО С DEMIRBANK</span>
@@ -151,11 +170,11 @@ export function MapSection({ initialView = 'branches' }) {
                                 minZoom={6}
                                 maxZoom={13}
                                 scrollWheelZoom={true}
-                                zoomControl={true}
+                                zoomControl={false}
                                 className="leaflet-bank-map"
                             >
                                 <TileLayer
-                                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                    attribution={language === 'ru' ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> участники' : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}
                                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                                 />
 
@@ -177,12 +196,13 @@ export function MapSection({ initialView = 'branches' }) {
                                             offset={[0, -12]}
                                             className={`city-tooltip ${city.name === item.name ? 'active' : ''}`}
                                         >
-                                            {item.name}
+                                            {t(item.name, language)}
                                         </Tooltip>
                                     </Marker>
                                 ))}
 
                                 <MapCamera city={city} />
+                                <LocalizedZoomControl language={language} />
                             </MapContainer>
 
                             <div className="map-caption">
@@ -192,7 +212,7 @@ export function MapSection({ initialView = 'branches' }) {
                         </div>
 
                         <aside className="branch-panel">
-                            <span className="eyebrow">ОТДЕЛЕНИЯ · {city.name.toUpperCase()}</span>
+                    <span className="eyebrow">{t('ОТДЕЛЕНИЯ', language)} · {t(city.name, language).toUpperCase()}</span>
                             <h3>{city.name}</h3>
 
                             {city.branches.map((item, index) => (
@@ -234,9 +254,10 @@ export function MapSection({ initialView = 'branches' }) {
                         <button className={directoryMode === 'organization' ? 'selected' : ''} onClick={() => setDirectoryMode('organization')}>Структура банка</button>
                     </div>
                     {directoryMode === 'directory' ? (
-                        <EmployeeDirectory
+                        <EmployeeDirectory employees={directoryOptions}
                             division={directoryDivision}
-                            setDivision={(value) => { setDirectoryDivision(value); setDirectoryDepartment(org[value][0]); setEmployeeQuery(''); }}
+                            language={language}
+                            setDivision={(value) => { setDirectoryDivision(value); setDirectoryDepartment(directoryOptions.find(p => p.division === value)?.department || ''); setEmployeeQuery(''); }}
                             department={directoryDepartment}
                             setDepartment={(value) => { setDirectoryDepartment(value); setEmployeeQuery(''); }}
                             query={employeeQuery}
@@ -303,7 +324,7 @@ export function MapSection({ initialView = 'branches' }) {
                     {department && (
                         <article className="department-info">
                             <button onClick={() => setDepartment(null)}>×</button>
-                            <span className="eyebrow">{division} · ПОДРАЗДЕЛЕНИЕ</span>
+                            <span className="eyebrow">{division} · {t('ПОДРАЗДЕЛЕНИЕ', language)}</span>
                             <h3>{department}</h3>
                             <p>{descriptions[department]}</p>
                             <small>Краткое описание для прототипа; уточните его у подразделения.</small>
@@ -311,30 +332,32 @@ export function MapSection({ initialView = 'branches' }) {
                     )}
                         </>
                     )}
-                    {activeEmployee && <EmployeeProfile employee={activeEmployee} onClose={() => setActiveEmployee(null)} />}
+                    {activeEmployee && <EmployeeProfile employee={activeEmployee} language={language} onClose={() => setActiveEmployee(null)} />}
 
                 </>
             )}
-        </section>
+        </section></Localized>
     );
 }
 
-function EmployeeDirectory({ division, setDivision, department, setDepartment, query, setQuery, onOpen }) {
-    const divisionNames = Object.keys(org);
-    const departmentNames = org[division] || [];
+function EmployeeDirectory({ employees, division, setDivision, department, setDepartment, query, setQuery, onOpen, language }) {
+    const divisionNames = [...new Set(employees.map(p => p.division))];
+    const departmentNames = [...new Set(employees.filter(p => p.division === division).map(p => p.department))];
     const branchNames = cities.flatMap((item) => item.branches.map((branch) => branch[0]));
     const [branchFilter, setBranchFilter] = useState('');
     const [regionFilter, setRegionFilter] = useState('');
-    const regionNames = [...new Set(employeeDirectory.map((person) => person.region).filter(Boolean))];
-    const records = employeeDirectory.filter((person) => person.division === division && person.department === department);
+    const regionNames = [...new Set(employees.map((person) => person.region).filter(Boolean))];
+    const records = employees.filter((person) => person.division === division && person.department === department);
     const head = records.find((person) => person.managerId === null);
-    const members = records.filter((person) => person.managerId === head?.id);
+    const members = head ? records.filter((person) => person.managerId === head.id) : records;
     const normalizedQuery = query.trim().toLocaleLowerCase();
-    const matches = (person) => !normalizedQuery || [person.firstName, person.lastName, person.position, person.department, person.division, person.responsibilities, ...person.contactTopics].join(' ').toLocaleLowerCase().includes(normalizedQuery);
+    const matches = (person) => !normalizedQuery || [person.firstName, person.lastName, person.position, person.department, person.division, person.responsibilities, ...person.contactTopics]
+        .flatMap((value) => [value, t(value, language)])
+        .join(' ').toLocaleLowerCase().includes(normalizedQuery);
     const filteredMembers = members.filter((person) => matches(person) && (!branchFilter || person.branch === branchFilter) && (!regionFilter || person.region === regionFilter));
-    const hasDirectory = Boolean(head);
+    const hasDirectory = records.length > 0;
 
-    return <div className="employee-directory">
+    return <Localized language={language}><div className="employee-directory">
         <div className="directory-controls">
             <label>Подразделение
                 <select value={division} onChange={(event) => setDivision(event.target.value)}>
@@ -363,21 +386,21 @@ function EmployeeDirectory({ division, setDivision, department, setDepartment, q
             </label>
         </div>
         <div className="placeholder-banner"><span>ДЕМО-ДАННЫЕ</span> Имена, обязанности и контакты ниже — заполняемые примеры, не реальные данные сотрудников.</div>
-        {!hasDirectory ? <div className="directory-empty"><b>Подтверждённый справочник для этого отдела ещё не добавлен</b><span>Замените или дополните записи из HR-системы в файле данных справочника.</span></div> : <>
+        {!hasDirectory ? <div className="directory-empty"><b>Подтверждённый справочник для этого отдела ещё не добавлен</b><span>Замените или дополните записи из кадровой системы в файле данных справочника.</span></div> : <>
             <div className="employee-hierarchy">
-                <div className="department-head-label">Руководитель отдела</div>
-                <EmployeeCard employee={head} featured onOpen={onOpen} />
-                <div className="hierarchy-connector" aria-hidden="true"><span /></div>
+                {head && <><div className="department-head-label">Руководитель отдела</div>
+                <EmployeeCard employee={head} featured language={language} onOpen={onOpen} />
+                <div className="hierarchy-connector" aria-hidden="true"><span /></div></>}
                 <div className="team-heading"><b>Команда · {department}</b><span>{filteredMembers.length} из {members.length} сотрудников</span></div>
-                {filteredMembers.length ? <div className="employee-card-grid">{filteredMembers.map((person) => <EmployeeCard key={person.id} employee={person} onOpen={onOpen} />)}</div> : <div className="directory-empty compact"><b>Совпадений не найдено</b><span>{branchFilter ? 'Для этого филиала ещё нет записей сотрудников.' : 'Попробуйте другое имя, должность или тему обращения.'}</span></div>}
+                {filteredMembers.length ? <div className="employee-card-grid">{filteredMembers.map((person) => <EmployeeCard key={person.id} employee={person} language={language} onOpen={onOpen} />)}</div> : <div className="directory-empty compact"><b>Совпадений не найдено</b><span>{branchFilter ? 'Для этого филиала ещё нет записей сотрудников.' : 'Попробуйте другое имя, должность или тему обращения.'}</span></div>}
             </div>
         </>}
-    </div>;
+    </div></Localized>;
 }
 
-function EmployeeCard({ employee, featured = false, onOpen }) {
-    const initials = `${employee.firstName?.[0] || ''}${employee.lastName?.[0] || ''}`;
-    return <button className={`employee-card ${featured ? 'featured' : ''}`} onClick={() => onOpen(employee)}>
+function EmployeeCard({ employee, featured = false, onOpen, language }) {
+    const initials = `${t(employee.firstName, language)?.[0] || ''}${t(employee.lastName, language)?.[0] || ''}`;
+    return <Localized language={language}><button className={`employee-card ${featured ? 'featured' : ''}`} onClick={() => onOpen(employee)}>
         <div className="employee-card-top">
             <span className="employee-avatar">{employee.avatar ? <img src={employee.avatar} alt="" /> : initials}</span>
             <span className="employee-placeholder-tag">Пример</span>
@@ -387,17 +410,17 @@ function EmployeeCard({ employee, featured = false, onOpen }) {
         <span className="employee-team-label">{employee.division} · {employee.department}</span>
         <span className="employee-team-label">Филиал: {employee.branch || 'Не указан'}</span>
         {employee.region && <span className="employee-team-label">Регион: {employee.region}</span>}
-        <span className="employee-badges"><i>{employee.systemRole || 'employee'}</i><i>{employee.mentorshipStatus || 'not-assigned'}</i></span>
+        <span className="employee-badges"><i>{t(employee.systemRole || 'employee', language)}</i><i>{t(employee.mentorshipStatus || 'not-assigned', language)}</i></span>
         <span className="employee-responsibility">{employee.responsibilities}</span>
         <span className="contact-topics-label">С чем можно обратиться</span>
         <span className="contact-topic-chips">{employee.contactTopics.slice(0, 3).map((topic) => <i key={topic}>{topic}</i>)}</span>
         <span className="employee-open-link">Профиль <span>↗</span></span>
-    </button>;
+    </button></Localized>;
 }
 
-function EmployeeProfile({ employee, onClose }) {
-    const initials = `${employee.firstName?.[0] || ''}${employee.lastName?.[0] || ''}`;
-    return <div className="employee-modal-backdrop" onClick={onClose} role="presentation">
+function EmployeeProfile({ employee, onClose, language }) {
+    const initials = `${t(employee.firstName, language)?.[0] || ''}${t(employee.lastName, language)?.[0] || ''}`;
+    return <Localized language={language}><div className="employee-modal-backdrop" onClick={onClose} role="presentation">
         <section className="employee-profile-modal" role="dialog" aria-modal="true" aria-labelledby="employee-profile-name" onClick={(event) => event.stopPropagation()}>
             <button className="employee-modal-close" onClick={onClose} aria-label="Закрыть профиль">×</button>
             <div className="employee-profile-heading"><span className="employee-avatar large">{employee.avatar ? <img src={employee.avatar} alt="" /> : initials}</span><div><span className="employee-placeholder-tag">Демонстрационная запись</span><h3 id="employee-profile-name">{employee.firstName} {employee.lastName}</h3><b>{employee.position}</b><span>{employee.division} · {employee.department}</span></div></div>
@@ -409,17 +432,52 @@ function EmployeeProfile({ employee, onClose }) {
             <div className="employee-profile-section"><b>С чем можно обратиться</b><ul>{employee.contactTopics.map((topic) => <li key={topic}>{topic}</li>)}</ul></div>
             <div className="employee-profile-section"><b>Контактная информация</b><p>{employee.contactInformation || 'Контактные данные не предоставлены.'}</p></div>
         </section>
-    </div>;
+    </div></Localized>;
 }
 
-const learning = [
-    ['Products and services', 'Start by understanding the customer need before recommending a product.'],
-    ['Customer service', 'Listen first, confirm the issue, and agree on a clear next step.'],
-    ['Information security', 'Never share passwords. Verify identity and use approved secure channels.'],
-    ['Working in CRM', 'Record customer requests promptly using the approved workflow.'],
-];
-export function CourseCatalog({ completed, onOpen }) { return <div className="content-stack"><section className="panel"><div className="section-head"><div><span className="eyebrow">ОБУЧЕНИЕ · 4 МОДУЛЯ</span><h2>Тренинги и тесты</h2></div><span className="pill">{completed.length} / 4 пройдено</span></div><p className="muted panel-intro">Откройте модуль, чтобы изучить материалы и пройти стоп-тест.</p><div className="module-list">{learning.map(([name], i) => { const locked = i > 0 && !completed.includes(i - 1); const done = completed.includes(i); return <article className="module-card" key={name}><button className="module-heading" disabled={locked} onClick={() => onOpen(i)}><span className={`module-number ${done ? 'done' : ''}`}>{done ? '✓' : locked ? '⌑' : `0${i + 1}`}</span><span className="module-title"><b>{name}</b><small>Декабрь · 15 минут</small></span><span className={`status ${done ? 'complete' : ''}`}>{done ? 'Пройдено' : locked ? 'Закрыто' : 'Доступно'}</span><span className="chevron">→</span></button></article>; })}</div></section><section className="tracker"><span>Прогресс обучения</span><b>{completed.length} из 4 тем</b><div className="progress"><i style={{ width: `${completed.length * 25}%` }}/></div></section></div>; }
-export function CourseDetail({ index, completed, progress, setProgress, onBack, onFinish }) {
+export function CourseCatalog({ completed, language = 'ru', onOpen }) {
+    const total = learning.length;
+    const completedCount = learning.filter((_, index) => completed.includes(index)).length;
+    const remaining = Math.max(0, total - completedCount);
+    const percent = total ? Math.round((completedCount / total) * 100) : 0;
+
+    return <Localized language={language}><div className="content-stack">
+        <section className="panel">
+                <div className="section-head">
+                <div><span className="eyebrow">ОБУЧЕНИЕ · 4 МОДУЛЯ</span><h2>Тренинги и тесты</h2></div>
+            </div>
+            <p className="muted panel-intro">Откройте модуль, чтобы изучить материалы и пройти стоп-тест.</p>
+            <section className="course-progress" aria-label={t('Прогресс обучения', language)}>
+                <div className="course-progress-heading">
+                    <span>{t('Прогресс обучения', language)}</span>
+                    <strong>{percent}%</strong>
+                </div>
+                <p className="course-progress-summary">
+                    {t('Общий прогресс', language)}: {completedCount} {t('из', language)} {total} {t('тем завершено', language)}
+                </p>
+                <div className="progress" role="progressbar" aria-label={t('Общий прогресс', language)} aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>
+                    <i style={{ width: `${percent}%` }} />
+                </div>
+                <p className="course-progress-remaining">
+                    {t('Осталось пройти', language)}: <b>{remaining} {t(remaining === 1 ? 'тему' : remaining >= 2 && remaining <= 4 ? 'темы' : 'тем', language)}</b>
+                </p>
+            </section>
+            <div className="module-list">{learning.map(([name], i) => {
+                const locked = i > 0 && !completed.includes(i - 1);
+                const done = completed.includes(i);
+                return <article className="module-card" key={name}>
+                    <button className="module-heading" disabled={locked} onClick={() => onOpen(i)}>
+                        <span className={`module-number ${done ? 'done' : ''}`}>{done ? '✓' : locked ? '⌑' : `0${i + 1}`}</span>
+                        <span className="module-title"><b>{name}</b><small>Декабрь · 15 минут</small></span>
+                        <span className={`status ${done ? 'complete' : ''}`}>{done ? 'Пройдено' : locked ? 'Закрыто' : 'Доступно'}</span>
+                        <span className="chevron">→</span>
+                    </button>
+                </article>;
+            })}</div>
+        </section>
+    </div></Localized>;
+}
+export function CourseDetail({ index, completed, progress, setProgress, onBack, onFinish, language = 'ru' }) {
     const [format, setFormat] = useState('video');
     const [playing, setPlaying] = useState(false);
     const [practice, setPractice] = useState(false);
@@ -428,20 +486,30 @@ export function CourseDetail({ index, completed, progress, setProgress, onBack, 
     const done = completed.includes(index);
     const correct = [0, 1, 0, 1][index];
     const finished = ['video', 'theory', 'cbs'].every(f => progress.includes(f));
+    const depositProgressCount = ['video', 'cards', 'theory', 'cbs'].filter(item => progress.includes(item)).length;
     const mark = f => { if (!progress.includes(f))
         setProgress([...progress, f]); };
-    return <div className="content-stack"><button className="back-link" onClick={onBack}>← Все модули</button><section className="panel"><div className="section-head"><div><span className="eyebrow"><span>МОДУЛЬ</span> 0{index + 1}<span> · ПЛАН ОБУЧЕНИЯ</span></span><h2>{name}</h2></div><span className={`status ${done ? 'complete' : ''}`}>{done ? 'Пройдено' : 'В процессе'}</span></div><p className="muted panel-intro">{lesson}</p><div className="objective-list"><b>Цели обучения</b><span>✓ Понимать основные этапы процесса</span><span>✓ Применять знания в ситуации с клиентом</span><span>✓ Отрабатывать процесс в учебной симуляции CBS</span></div><div className="lesson-progress"><span>Материалы пройдены</span><b>{progress.length} / 3 formats</b><div className="progress"><i style={{ width: `${progress.length / 3 * 100}%` }}/></div></div><div className="format-tabs">{[['video', '▶', 'Видео'], ['theory', '▤', 'Теория'], ['cbs', '⌘', 'Практика CBS']].map(([id, icon, label]) => <button key={id} className={format === id ? 'selected' : ''} onClick={() => setFormat(id)}>{icon} {label} {progress.includes(id) && '✓'}</button>)}</div>
-    {format === 'video' && <div className="learning-pane"><div className={`demo-video ${playing ? 'is-playing' : ''}`}><span>▶</span><b>{playing ? 'Воспроизводится демо-урок' : 'Видео lesson · demo'}</b><small>Перед запуском добавьте согласованный учебный видеофайл.</small><button onClick={() => setPlaying(!playing)}>{playing ? 'Пауза' : 'Воспроизвести демо'}</button><i /></div><p>{lesson} This video format is ready for bank-approved lesson files.</p><button className="primary-btn" onClick={() => mark('video')}>{progress.includes('video') ? 'Видео lesson complete ✓' : 'Отметить видеоурок пройденным'}</button></div>}
-    {format === 'theory' && <div className="learning-pane"><span className="eyebrow">ИНСТРУКЦИЯ · ПОШАГОВО</span><h3>{name}</h3><p>{lesson}</p><ol><li>Уточните запрос и контекст клиента.</li><li>Проверьте информацию и утверждённый порядок действий.</li><li>Объясните следующий шаг и зафиксируйте обращение при необходимости.</li></ol><div className="example-box"><b>Пример</b><p>Если клиент спрашивает об услуге, сначала уточните его потребность.</p></div><button className="primary-btn" onClick={() => mark('theory')}>{progress.includes('theory') ? 'Теория complete ✓' : 'Отметить теорию пройденной'}</button></div>}
-    {format === 'cbs' && <div className="learning-pane"><div className="section-head"><div><span className="eyebrow">ПРАКТИЧЕСКОЕ ЗАДАНИЕ</span><h3>Практика в симуляции CBS</h3></div><span className="demo-warning">ДЕМО · НЕТ ПОДКЛЮЧЕНИЯ</span></div><p>Этот учебный экран не подключён к системам банка. Используйте пример, чтобы отработать процесс.</p><div className="sim-window"><div><b>DEMO CBS</b><span>Учебная среда</span></div><label>Операция<select><option>Запрос клиента</option><option>Запрос информации о продукте</option></select></label><label>Обращение<input defaultValue="Клиент спрашивает о продукте"/></label><label>Действие<input defaultValue="Уточнить потребность клиента"/></label><button className="primary-btn" onClick={() => setPractice(true)}>{practice ? 'Шаг симуляции завершён ✓' : 'Выполнить шаг симуляции'}</button>{practice && <small>Шаг выполнен в демо-режиме. Данные не отправлены в CBS.</small>}</div><button className="primary-btn" onClick={() => mark('cbs')}>{progress.includes('cbs') ? 'Практика CBS complete ✓' : 'Отметить практику пройденной'}</button></div>}
+    if (index === 0) return <Localized language={language}><div className="content-stack">
+        <button className="back-link" onClick={onBack}>← Все модули</button>
+        <section className="panel">
+            <div className="section-head"><div><span className="eyebrow"><span>МОДУЛЬ</span> 0{index + 1}<span> · {t('ПЛАН ОБУЧЕНИЯ', language)}</span></span><h2>{name}</h2></div><span className={`status ${done ? 'complete' : ''}`}>{done ? 'Пройдено' : 'В процессе'}</span></div>
+            <p className="muted panel-intro">{lesson}</p>
+            <div className="lesson-progress"><span>{t('Этапы до итогового экзамена', language)}</span><b>{depositProgressCount} / 4 {t('этапа', language)}</b><div className="progress"><i style={{ width: `${depositProgressCount / 4 * 100}%` }}/></div></div>
+            <DepositExpertTraining progress={progress} mark={mark} language={language} onFinish={onFinish} done={done} />
+        </section>
+    </div></Localized>;
+    return <Localized language={language}><div className="content-stack"><button className="back-link" onClick={onBack}>← Все модули</button><section className="panel"><div className="section-head"><div><span className="eyebrow"><span>МОДУЛЬ</span> 0{index + 1}<span> · {t('ПЛАН ОБУЧЕНИЯ', language)}</span></span><h2>{name}</h2></div><span className={`status ${done ? 'complete' : ''}`}>{done ? 'Пройдено' : 'В процессе'}</span></div><p className="muted panel-intro">{lesson}</p><div className="objective-list"><b>Цели обучения</b><span>✓ Понимать основные этапы процесса</span><span>✓ Применять знания в ситуации с клиентом</span><span>✓ Отрабатывать процесс в учебной симуляции CBS</span></div><div className="lesson-progress"><span>Материалы пройдены</span><b>{progress.length} / 3 {t('этапа', language)}</b><div className="progress"><i style={{ width: `${progress.length / 3 * 100}%` }}/></div></div><div className="format-tabs">{[['video', '▶', 'Видео'], ['theory', '▤', 'Теория'], ['cbs', '⌘', 'Практика CBS']].map(([id, icon, label]) => <button key={id} className={format === id ? 'selected' : ''} onClick={() => setFormat(id)}>{icon} {label} {progress.includes(id) && '✓'}</button>)}</div>
+    {format === 'video' && <div className="learning-pane"><div className={`demo-video ${playing ? 'is-playing' : ''}`}><span>▶</span><b>{playing ? 'Воспроизводится демо-урок' : 'Демо-видеоурок'}</b><small>Перед запуском добавьте согласованный учебный видеофайл.</small><button onClick={() => setPlaying(!playing)}>{playing ? 'Пауза' : 'Воспроизвести демо'}</button><i /></div><p>{lesson}</p><button className="primary-btn" onClick={() => mark('video')}>{progress.includes('video') ? 'Видеоурок завершён ✓' : 'Отметить видеоурок пройденным'}</button></div>}
+    {format === 'theory' && <div className="learning-pane"><span className="eyebrow">ИНСТРУКЦИЯ · ПОШАГОВО</span><h3>{name}</h3><p>{lesson}</p><ol><li>Уточните запрос и контекст клиента.</li><li>Проверьте информацию и утверждённый порядок действий.</li><li>Объясните следующий шаг и зафиксируйте обращение при необходимости.</li></ol><div className="example-box"><b>Пример</b><p>Если клиент спрашивает об услуге, сначала уточните его потребность.</p></div><button className="primary-btn" onClick={() => mark('theory')}>{progress.includes('theory') ? 'Теория завершена ✓' : 'Отметить теорию пройденной'}</button></div>}
+    {format === 'cbs' && <div className="learning-pane"><div className="section-head"><div><span className="eyebrow">ПРАКТИЧЕСКОЕ ЗАДАНИЕ</span><h3>Практика в симуляции CBS</h3></div><span className="demo-warning">ДЕМО · НЕТ ПОДКЛЮЧЕНИЯ</span></div><p>Этот учебный экран не подключён к системам банка. Используйте пример, чтобы отработать процесс.</p><div className="sim-window" key={language}><div><b>DEMO CBS</b><span>Учебная среда</span></div><label>Операция<select><option>Запрос клиента</option><option>Запрос информации о продукте</option></select></label><label>Обращение<input defaultValue="Клиент спрашивает о продукте"/></label><label>Действие<input defaultValue="Уточнить потребность клиента"/></label><button className="primary-btn" onClick={() => setPractice(true)}>{practice ? 'Шаг симуляции завершён ✓' : 'Выполнить шаг симуляции'}</button>{practice && <small>Шаг выполнен в демо-режиме. Данные не отправлены в CBS.</small>}</div><button className="primary-btn" onClick={() => mark('cbs')}>{progress.includes('cbs') ? 'Практика CBS завершена ✓' : 'Отметить практику пройденной'}</button></div>}
     <div className="lesson-next"><button className="outline-btn" onClick={() => { const order = ["video", "theory", "cbs"]; mark(format); setFormat(order[Math.min(order.indexOf(format) + 1, 2)]); }}>{format === "cbs" ? "Перейти к стоп-тесту →" : "Следующий урок →"}</button></div>
-    <div className="stop-test"><b>Стоп-тест</b><small>{finished ? 'Материалы пройдены. Ответьте на вопрос, чтобы завершить модуль.' : 'Пройдено the video, theory, and Практика CBS formats to unlock this check.'}</small><p>{['Что нужно сделать в первую очередь?', 'Клиент жалуется. Каков ваш первый шаг?', 'Коллега просит пароль. Как следует поступить?', 'Когда нужно зафиксировать обращение клиента?'][index]}</p><div className="answer-row">{[['Уточнить потребность', 'Оформить карту'], ['Выслушать и уточнить', 'Спорить'], ['Отказать в передаче пароля', 'Передать безопасно'], ['Сразу', 'В конце месяца']][index].map((a, i) => <button key={a} disabled={!finished || done} className="answer-btn" onClick={() => { setAnswer(i); if (i === correct)
+    <div className="stop-test"><b>Стоп-тест</b><small>{finished ? 'Материалы пройдены. Ответьте на вопрос, чтобы завершить модуль.' : 'Изучите видео, теорию и практику CBS, чтобы открыть этот тест.'}</small><p>{['Что нужно сделать в первую очередь?', 'Клиент жалуется. Каков ваш первый шаг?', 'Коллега просит пароль. Как следует поступить?', 'Когда нужно зафиксировать обращение клиента?'][index]}</p><div className="answer-row">{[['Уточнить потребность', 'Оформить карту'], ['Выслушать и уточнить', 'Спорить'], ['Отказать в передаче пароля', 'Передать безопасно'], ['Сразу', 'В конце месяца']][index].map((a, i) => <button key={a} disabled={!finished || done} className="answer-btn" onClick={() => { setAnswer(i); if (i === correct)
         onFinish(); }}>{a}<span>{answer === i && i === correct ? '✓' : '→'}</span></button>)}</div>{answer !== null && answer !== correct && <small className="error-note">Повторите попытку после изучения материалов.</small>}{done && <span className="success-note">✓ Тест пройден. Модуль завершён.</span>}</div>
-  </section></div>;
+  </section></div></Localized>;
 }
-export function StorePlus({ points, onNotify, product, setProduct, cart, setCart }) {
+export function StorePlus({ points, onNotify, product, setProduct, cart, setCart, language = 'ru' }) {
     const items = [['Фирменная куртка DemirBank', 700, 'jacket', 'Лёгкая куртка с символикой банка.'], ['Термокружка', 300, 'mug', 'Многоразовая кружка для офиса и поездок.'], ['Фирменный блокнот', 250, 'book', 'Блокнот для рабочих заметок и идей.']];
     const add = p => { setCart([...cart, p]); setProduct(null); onNotify(`${p[0]} добавлено в демо-заказ`); };
-    return <section className="panel"><div className="section-head"><div><span className="eyebrow">КОРПОРАТИВНАЯ КУЛЬТУРА</span><h2>DemirStore</h2></div><span className="pill">✦ {points} бонусов · В заказе: {cart.length}</span></div><p className="muted panel-intro">Примеры корпоративной продукции. Заказ работает только в демо-режиме.</p><div className="product-grid">{items.map(p => <article className="product-card" key={p[0]}><ProductArt type={p[2]}/><b>{p[0]}</b><span>{p[3]}</span><strong>{p[1]} бонусов</strong><div className="product-actions"><button className="outline-btn" onClick={() => setProduct(p)}>Подробнее</button><button className="primary-btn" onClick={() => add(p)}>Заказать</button></div></article>)}</div>{product && <div className="modal-backdrop" onClick={() => setProduct(null)}><div className="product-modal" onClick={e => e.stopPropagation()}><button className="detail-close" onClick={() => setProduct(null)}>×</button><ProductArt type={product[2]}/><span className="eyebrow">КОРПОРАТИВНАЯ КОЛЛЕКЦИЯ</span><h3>{product[0]}</h3><p>{product[3]}</p><b>{product[1]} бонусов</b><button className="primary-btn" onClick={() => add(product)}>Добавить в демо-заказ</button></div></div>}</section>;
+    return <Localized language={language}><section className="panel"><div className="section-head"><div><span className="eyebrow">КОРПОРАТИВНАЯ КУЛЬТУРА</span><h2>DemirStore</h2></div><span className="pill">✦ {points} {t('бонусов', language)} · {t('В заказе:', language)} {cart.length}</span></div><p className="muted panel-intro">Примеры корпоративной продукции. Заказ работает только в демо-режиме.</p><div className="product-grid">{items.map(p => <article className="product-card" key={p[0]}><ProductArt type={p[2]}/><b>{p[0]}</b><span>{p[3]}</span><strong>{p[1]} {t('бонусов', language)}</strong><div className="product-actions"><button className="outline-btn" onClick={() => setProduct(p)}>Подробнее</button><button className="primary-btn" onClick={() => add(p)}>Заказать</button></div></article>)}</div>{product && <div className="modal-backdrop" onClick={() => setProduct(null)}><div className="product-modal" onClick={e => e.stopPropagation()}><button className="detail-close" onClick={() => setProduct(null)}>×</button><ProductArt type={product[2]}/><span className="eyebrow">КОРПОРАТИВНАЯ КОЛЛЕКЦИЯ</span><h3>{product[0]}</h3><p>{product[3]}</p><b>{product[1]} {t('бонусов', language)}</b><button className="primary-btn" onClick={() => add(product)}>Добавить в демо-заказ</button></div></div>}</section></Localized>;
 }
 function ProductArt({ type }) { const paths = { jacket: 'M41 16 26 25 12 48l16 8 8-12-2 40h52l-2-40 8 12 16-8L94 25l-15-9-10 10H51z', mug: 'M29 22h53v57a8 8 0 0 1-8 8H37a8 8 0 0 1-8-8z M82 34h8a13 13 0 0 1 0 26h-8', book: 'M27 16h54l12 12v64H27z M81 16v15h12 M40 48h39 M40 60h39 M40 72h29' }; return <div className={`product-art ${type}`}><svg viewBox="0 0 120 100" aria-hidden="true"><path d={paths[type]} fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/></svg></div>; }

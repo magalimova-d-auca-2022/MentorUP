@@ -384,6 +384,60 @@ input:focus-visible {
     gap: 15px
 }
 
+.home-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+}
+
+.learning-progress-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 20px 24px
+}
+
+.learning-progress-copy h2 {
+    margin: 4px 0 8px;
+    font-size: 18px;
+    letter-spacing: -.35px
+}
+
+.learning-progress-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    color: var(--muted);
+    font-size: 12px
+}
+
+.learning-progress-counts b {
+    color: var(--ink);
+    margin-left: 4px
+}
+
+.learning-progress-percent {
+    color: var(--red);
+    font-size: 32px;
+    letter-spacing: -1px
+}
+
+.learning-progress-track {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px
+}
+
+.learning-progress-track .progress {
+    flex: 1;
+    margin: 0;
+    height: 8px
+}
+
+.learning-progress-track .text-link {
+    white-space: nowrap
+}
+
 .stat-card,
 .panel,
 .tracker {
@@ -751,10 +805,59 @@ input:focus-visible {
     font-size: 12px
 }
 
+.tracker-percent {
+    color: var(--red);
+    font-size: 16px
+}
+
 .tracker .progress {
     grid-column: 1/-1;
     width: 100%;
     margin: 12px 0 0
+}
+
+.course-progress {
+    margin: 16px 0 18px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line)
+}
+
+.course-progress-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px
+}
+
+.course-progress-heading span {
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600
+}
+
+.course-progress-heading strong {
+    color: var(--red);
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -.5px
+}
+
+.course-progress-summary,
+.course-progress-remaining {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 12px
+}
+
+.course-progress .progress {
+    margin: 11px 0 0;
+    height: 8px
+}
+
+.course-progress-remaining b {
+    color: var(--ink);
+    font-weight: 700
 }
 
 .calendar-grid {
@@ -1409,6 +1512,52 @@ footer span {
     .main-area {
         margin: 0;
         padding: 20px 16px 92px
+    }
+
+    .home-stats-grid {
+        grid-template-columns: 1fr
+    }
+
+    .learning-progress-panel {
+        gap: 10px 14px;
+        padding: 17px
+    }
+
+    .learning-progress-copy h2 {
+        font-size: 16px
+    }
+
+    .learning-progress-counts {
+        display: grid;
+        gap: 4px;
+        font-size: 11px
+    }
+
+    .learning-progress-percent {
+        font-size: 28px
+    }
+
+    .learning-progress-track {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 9px
+    }
+
+    .learning-progress-track .progress {
+        width: 100%
+    }
+
+    .course-progress-heading span {
+        font-size: 13px
+    }
+
+    .course-progress-heading strong {
+        font-size: 22px
+    }
+
+    .course-progress-summary,
+    .course-progress-remaining {
+        font-size: 11px
     }
 
     .topbar {

@@ -9,7 +9,6 @@
   "Branches and employees map": "Карта филиалов и сотрудников",
   "Mentorship": "Наставничество",
   "My profile": "Личный кабинет",
-  "Products and services": "Продукты банка",
   "Start by understanding the customer need before recommending a product.": "Прежде чем предложить продукт, узнайте потребность клиента.",
   "Customer service": "Клиентский сервис",
   "Listen first, confirm the issue, and agree on a clear next step.": "Сначала выслушайте клиента, уточните проблему и договоритесь о следующем шаге.",
@@ -29,7 +28,7 @@
   "Compliance": "Комплаенс",
   "Information Security": "Информационная безопасность",
   "Risk Management": "Управление рисками",
-  "HR": "HR",
+  "HR": "Отдел кадров",
   "Business Transformation": "Трансформация бизнеса",
   "Online Lending": "Онлайн-кредитование",
   "IT / Technology": "ИТ / Технологии",
@@ -137,5 +136,6 @@
   "Orozalieva": "Орозалиева",
   "Osh Region": "Ошская область",
   "Jalal-Abad Region": "Джалал-Абадская область",
-  "Issyk-Kul Region": "Иссык-Кульская область"
+  "Issyk-Kul Region": "Иссык-Кульская область",
+  "Deposit Expert · DemirBank": "Deposit Expert · DemirBank"
 }
