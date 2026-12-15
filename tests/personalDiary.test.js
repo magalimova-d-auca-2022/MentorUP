@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { diaryAssignments, getDiary, saveEntry, deleteEntry, saveNote, deleteNote, pinNote, readDraft, writeDraft } from '../src/data/personalDiary.js';
+import { diaryAssignments, getDiary, mentorJournalEntries, saveEntry, deleteEntry, saveNote, deleteNote, pinNote, readDraft, writeDraft } from '../src/data/personalDiary.js';
 import { employeeRecords } from '../src/data/employeeDirectory.js';
 
 const storage = new Map();
@@ -21,13 +21,17 @@ const otherMentee = 'demo-mentee-amina';
 const otherMentor = 'demo-mentor-madina';
 const fields = { activityDate: '2026-12-15', topic: 'Practice topic', description: 'Training activity', stage: 'guided' };
 
-test('shared entries are scoped to the current assignment and editable only by their author', () => {
+test('entries are scoped to the author, role and assignment', () => {
   storage.clear();
   assert.equal(diaryAssignments(mentor).length, 2);
   assert.equal(diaryAssignments(mentee)[0].mentor.id, mentor);
   assert.equal(getDiary(otherMentor, mentee).entries.length, 0);
   saveEntry(mentor, mentee, fields);
-  const entry = getDiary(mentee, mentee).entries.find(e => e.topic === fields.topic);
+  assert.ok(!getDiary(mentee, mentee).entries.some(e => e.topic === fields.topic));
+  const entry = getDiary(mentor, mentee).entries.find(e => e.topic === fields.topic);
+  assert.ok(mentorJournalEntries(mentor, mentee, 'MENTOR').some(e => e.id === entry.id));
+  assert.deepEqual(mentorJournalEntries(otherMentor, mentee, 'MENTOR'), []);
+  assert.deepEqual(mentorJournalEntries(mentor, mentee, 'MENTEE'), []);
   assert.equal(entry.authorId, mentor);
   assert.equal(entry.authorRole, 'mentor');
   assert.ok(entry.assignmentId && entry.createdAt && entry.updatedAt);
@@ -37,11 +41,13 @@ test('shared entries are scoped to the current assignment and editable only by t
   assert.throws(() => saveEntry(otherMentor, mentee, fields), /access/);
   assert.throws(() => saveEntry(mentor, mentee, { ...fields, topic: '  ' }), /required/);
   saveEntry(mentor, mentee, { ...fields, topic: 'Updated topic' }, entry.id);
-  assert.equal(getDiary(mentee, mentee).entries.find(e => e.id === entry.id).topic, 'Updated topic');
+  assert.equal(getDiary(mentor, mentee).entries.find(e => e.id === entry.id).topic, 'Updated topic');
   deleteEntry(mentor, mentee, entry.id);
   assert.ok(!getDiary(mentee, mentee).entries.some(e => e.id === entry.id));
   saveEntry(mentee, mentee, fields);
-  const menteeEntry = getDiary(mentor, mentee).entries.find(e => e.topic === fields.topic);
+  const menteeEntry = getDiary(mentee, mentee).entries.find(e => e.topic === fields.topic);
+  assert.ok(!getDiary(mentor, mentee).entries.some(e => e.id === menteeEntry.id));
+  assert.ok(!mentorJournalEntries(mentor, mentee, 'MENTOR').some(e => e.id === menteeEntry.id));
   assert.equal(menteeEntry.authorRole, 'mentee');
   assert.throws(() => deleteEntry(mentor, mentee, menteeEntry.id), /access/);
 });
@@ -73,8 +79,8 @@ test('mentor and mentee views render in both languages with translated demonstra
   try {
     const { PersonalDiary } = await server.ssrLoadModule('/src/components/PersonalDiary.jsx');
     for (const [actorId, language, action, topic] of [
-      [mentor, 'ru', 'Добавить запись о наставничестве', 'Работа с CBS'],
-      [mentor, 'en', 'Add mentoring entry', 'Working with CBS'],
+      [mentor, 'ru', 'Добавить запись о наставничестве', 'Депозитные продукты'],
+      [mentor, 'en', 'Add mentoring entry', 'Deposit products'],
       [mentee, 'ru', 'Добавить запись об обучении', 'Работа с CBS'],
       [mentee, 'en', 'Add learning entry', 'Working with CBS'],
     ]) {
@@ -91,6 +97,8 @@ test('mentor and mentee views render in both languages with translated demonstra
     }
     saveEntry(mentee, mentee, { ...fields, topic: 'Моя запись', description: 'Текст пользователя' });
     const html = renderToStaticMarkup(React.createElement(PersonalDiary, { actorId: mentor, language: 'en', onAccountChange() {} }));
-    assert.ok(html.includes('Моя запись') && html.includes('Текст пользователя'));
+    assert.ok(!html.includes('Моя запись') && !html.includes('Текст пользователя'));
+    const ownHtml = renderToStaticMarkup(React.createElement(PersonalDiary, { actorId: mentee, language: 'en' }));
+    assert.ok(ownHtml.includes('Моя запись') && ownHtml.includes('Текст пользователя'));
   } finally { await server.close(); await rm(cacheDir, { recursive: true, force: true }); }
 });

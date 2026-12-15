@@ -244,6 +244,7 @@
 
 .org-scroll {
     overflow: auto;
+    container-type: inline-size;
     padding: 22px 12px 26px;
     background: #fafafa;
     border: 1px solid var(--line);
@@ -251,7 +252,7 @@
 }
 
 .org-chart {
-    min-width: 890px;
+    min-width: 0;
     text-align: center;
     transform-origin: top center;
     transition: transform .2s
@@ -300,14 +301,15 @@
 }
 
 .org-divisions {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     justify-content: center;
     gap: 15px;
     align-items: flex-start
 }
 
 .org-division {
-    flex: 0 0 195px;
+    min-width: 0;
     position: relative;
     padding-top: 15px
 }
@@ -364,6 +366,18 @@
     font-size: 10px
 }
 
+@container (max-width: 850px) {
+    .org-divisions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container (max-width: 560px) {
+    .org-divisions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 340px) {
+    .org-divisions { grid-template-columns: minmax(0, 1fr); }
+}
+
 .department-node span {
     color: var(--red)
 }
@@ -377,13 +391,22 @@
     border-radius: 9px
 }
 
-.department-info button {
+.department-info .department-info-close {
     position: absolute;
     right: 8px;
     top: 5px;
     border: 0;
     background: none;
     font-size: 21px
+}
+
+.department-info .department-info-link {
+    border: 0;
+    background: transparent;
+    color: var(--red);
+    padding: 5px 0;
+    font-size: 13px;
+    font-weight: 700;
 }
 
 .department-info h3 {
@@ -754,3 +777,4 @@
     outline: 3px solid #e6a096;
     outline-offset: 2px
 }
+.bank-location-list { display: grid; gap: 6px; max-height: 340px; overflow-y: auto; padding-right: 3px; }

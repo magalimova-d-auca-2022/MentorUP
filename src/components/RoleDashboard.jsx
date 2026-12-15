@@ -5,28 +5,34 @@ import { effectiveLearningModules } from '../data/learningState.js';
 import { depositDetails, depositTranscript } from '../data/depositTraining.js';
 import { readReviews, updateReview, workspaceStats, readBranchReview, saveBranchReview } from '../data/roleWork.js';
 import { translateText as t } from '../i18n.jsx';
+import { WelcomeBanner } from './WelcomeBanner.jsx';
 import './role-dashboard.css';
 
 const labels = {
   mentees: 'Назначенные подопечные', completed: 'Завершённые модули', total: 'Учебные модули',
   reviewed: 'Проверенные материалы', employees: 'Сотрудники филиала', drafts: 'Черновики заметок',
 };
+const shortcutLabels = {
+  plan: 'План обучения', courses: 'Тренинги и тесты', mentor: 'Наставничество', diary: 'Личный дневник',
+  'quality-review': 'Проверка материалов', 'branch-overview': 'Обзор филиала', 'content-management': 'Управление контентом',
+  map: 'Карта филиалов и сотрудников', calendar: 'Календарь',
+};
 export function RoleDashboard({ session, actor, language, learningState, onNavigate }) {
   const tr = v => t(v, language);
   const stats = workspaceStats(session, learningState, readReviews(localStorage, session));
   const workspace = workspaceForRole(session.role);
-  const admin = [ROLE.QUALITY, ROLE.DIRECTOR, ROLE.HR].includes(session.role);
-  return <section className="panel role-dashboard">
-    <span className="eyebrow">{tr('Демонстрационное рабочее место')}</span>
+  const actorName = [actor.firstName, actor.lastName].filter(Boolean).map(tr).join(' ');
+  const primary = workspace.shortcuts[0];
+  return <div className="content-stack">
+    <WelcomeBanner language={language} name={actorName} label={workspace.name} description={workspace.description}
+      actionLabel={shortcutLabels[primary]} onAction={() => onNavigate(primary)} />
+    <section className="panel role-dashboard">
     <h2>{tr(workspace.name)}</h2><p className="muted">{tr(workspace.description)}</p>
     {session.role === ROLE.DIRECTOR && <p><b>{tr('Филиал')} · {actor.branch || tr('Не указан')}</b></p>}
     <div className="role-stat-grid">{Object.entries(stats).map(([key, value]) => <article key={key}><strong>{value}</strong><span>{tr(labels[key])}</span></article>)}</div>
     <div className="workspace-shortcuts">{workspace.shortcuts.map(id => <button key={id} className="outline-btn" onClick={() => onNavigate(id)}>
-      {tr(({ plan: 'План обучения', courses: 'Тренинги и тесты', mentor: 'Наставничество', diary: 'Личный дневник',
-        'quality-review': 'Проверка материалов', 'branch-overview': 'Обзор филиала', 'content-management': 'Управление контентом',
-        map: 'Карта филиалов и сотрудников', calendar: 'Календарь' })[id])} →</button>)}</div>
-    {admin && <small className="muted">{tr('Данные и действия демонстрационные. Изменения хранятся в этом браузере.')}</small>}
-  </section>;
+      {tr(shortcutLabels[id])} →</button>)}</div>
+  </section></div>;
 }
 
 export function RoleActionPage({ session, language, learningState }) {
@@ -42,12 +48,12 @@ export function RoleActionPage({ session, language, learningState }) {
   if (!quality && !hr && !director) return null;
   function save(id, patch) {
     if (!updateReview(session, id, patch, localStorage)) { setMessage('Не удалось сохранить изменения.'); return; }
-    setReviews(readReviews(localStorage, session)); setMessage('Изменения сохранены в демо-режиме.');
+    setReviews(readReviews(localStorage, session)); setMessage('Изменения сохранены в этом браузере.');
   }
   if (director) return <section className="panel role-dashboard"><h2>{tr('Обзор филиала')}</h2>
     <p className="muted">{tr('Сотрудники доступного филиала')}</p>
     <form className="role-action-list" onSubmit={e => {
-      e.preventDefault(); setMessage(saveBranchReview(session, branchNote, localStorage) ? 'Изменения сохранены в демо-режиме.' : 'Не удалось сохранить изменения.');
+      e.preventDefault(); setMessage(saveBranchReview(session, branchNote, localStorage) ? 'Изменения сохранены в этом браузере.' : 'Не удалось сохранить изменения.');
     }}><label>{tr('Заметка об обзоре филиала')}<textarea value={branchNote} maxLength={1000} onChange={e => setBranchNote(e.target.value)} /></label>
       <button className="outline-btn">{tr('Сохранить заметку')}</button></form>
     {message && <p role="status">{tr(message)}</p>}
@@ -61,7 +67,6 @@ export function RoleActionPage({ session, language, learningState }) {
       </article>;
     })}</div></section>;
   return <section className="panel role-dashboard"><h2>{tr(quality ? 'Проверка материалов' : 'Управление контентом')}</h2>
-    <p className="muted">{tr('Данные и действия демонстрационные. Изменения хранятся в этом браузере.')}</p>
     {message && <p role="status">{tr(message)}</p>}
     <div className="role-action-list">{trainingModules.map((module, index) => <article key={module.id}>
       <b>{tr(module.title)}</b>

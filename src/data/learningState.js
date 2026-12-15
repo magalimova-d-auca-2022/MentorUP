@@ -14,13 +14,15 @@ export function writeLearningState(value, storage = localStorage) {
 export function accountLearningState(state, employeeId) {
   const account = state[employeeId] || {};
   return { completed: Array.isArray(account.completed) ? account.completed : [],
-    courseProgress: account.courseProgress && typeof account.courseProgress === 'object' ? account.courseProgress : {} };
+    courseProgress: account.courseProgress && typeof account.courseProgress === 'object' ? account.courseProgress : {},
+    completionDates: account.completionDates || {}, testResults: account.testResults || {} };
 }
 
 // Existing sample profiles have illustrative module history. Once an account
 // has local learning activity, use that account's actual prototype progress.
 export function effectiveLearningModules(person, state, catalog) {
-  if (!Object.hasOwn(state, person.id)) return person.learningProgress || [];
+  if (!Object.hasOwn(state, person.id)) return person.learningProgress?.length ? person.learningProgress :
+    catalog.map(module => ({ ...module, status: 'not-started', score: null, timeMinutes: null }));
   const account = accountLearningState(state, person.id);
   return catalog.map((module, index) => ({
     ...module,

@@ -1,6 +1,7 @@
 import React, { cloneElement, isValidElement } from 'react';
 import en from './locales/en.json';
 import ru from './locales/ru.json';
+import { bankLocation, branchLabel } from './data/bankLocations.js';
 
 const dictionaries = { en, ru };
 // The existing locale files store the Russian -> English catalog in en.json
@@ -22,6 +23,7 @@ export function translateText(value, language) {
     const trailing = value.match(/\s*$/)?.[0] || '';
     const phrase = value.trim();
     if (!phrase) return value;
+    if (bankLocation(phrase)) return `${leading}${branchLabel(phrase, language)}${trailing}`;
     if (language === 'en') {
         const connectionRequest = phrase.match(/^Запрос на связь с (.+) отправлен$/);
         if (connectionRequest) return `${leading}Connection request sent for ${translateText(connectionRequest[1], 'en')}${trailing}`;

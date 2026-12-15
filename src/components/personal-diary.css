@@ -31,6 +31,8 @@
 .diary-editor { border-color: #e8b9b0; background: #fffcfb; }
 .diary-info, .diary-message { margin: 0; padding: 10px 12px; border-radius: 9px; background: #fff0ed; color: var(--red-dark); font-size: 13px; }
 .diary-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.diary-optional summary { cursor:pointer; color:var(--muted); font-size:13px; }
+.diary-optional .diary-form-grid { margin-top:10px; }
 .diary-actions, .diary-card-top, .diary-author, .diary-tags { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .diary-card-top { justify-content: space-between; color: var(--muted); font-size: 13px; }
 .diary-card-top i, .diary-tags span { font-style: normal; font-size: 12px; font-weight: 700; border-radius: 20px; padding: 5px 10px; background: #fff0ed; color: var(--red); }

@@ -24,3 +24,21 @@
   .top-actions > .profile-btn { display: none; }
 }
 .role-switch-menu button[aria-pressed="true"] { background: var(--red-soft); color: var(--red); font-weight: 700; }
+.account-menu-icon { width: 18px; height: 18px; flex: none; }
+.role-switch-menu button { justify-content: flex-start; gap: 9px; }
+.role-switch-menu button[aria-pressed="true"] { justify-content: space-between; }
+.header-account { position: relative; }
+.header-account .role-switch-trigger { width: auto; padding: 10px 13px; gap: 8px; }
+.header-account .role-switch-menu { top: calc(100% + 8px); bottom: auto; right: 0; left: auto; width: min(270px, calc(100vw - 24px)); }
+.role-switch-trigger .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; }
+  .top-actions { flex-wrap: wrap; }
+  .top-actions > .store-btn { display: block; }
+  .header-account .profile-name { display: inline; }
+  .header-account .role-switch-trigger { padding: 5px 8px; font-size: 11px; }
+  .header-account .avatar { width: 25px; height: 25px; }
+}
+
+.header-account .profile-btn { border: 1px solid #e3e5e9; border-radius: 8px; background: white; color: #414751; font-size: 12px; font-weight: 700; }
+.header-account .profile-btn:hover { border-color: #edc2bb; }

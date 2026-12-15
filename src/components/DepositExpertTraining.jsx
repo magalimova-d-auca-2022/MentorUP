@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     depositCalculations,
     depositDetails,
@@ -21,7 +21,7 @@ const sections = [
     ['exam', 'Итоговый экзамен'],
 ];
 
-function ActivityQuiz({ title, questions, pass = 0, language, onPass }) {
+function ActivityQuiz({ title, questions, pass = 0, language, onPass, onResult }) {
     const [questionIndex, setQuestionIndex] = useState(0);
     const [correctCount, setCorrectCount] = useState(0);
     const [selected, setSelected] = useState(null);
@@ -44,6 +44,7 @@ function ActivityQuiz({ title, questions, pass = 0, language, onPass }) {
         }
         const percent = Math.round(updatedCorrect / questions.length * 100);
         setResult({ correct: updatedCorrect, percent });
+        onResult?.(percent, percent >= pass);
         if (percent >= pass) onPass?.();
     }
 
@@ -76,8 +77,9 @@ function ActivityQuiz({ title, questions, pass = 0, language, onPass }) {
     </div></Localized>;
 }
 
-export function DepositExpertTraining({ progress, mark, language = 'ru', onFinish, done }) {
-    const [section, setSection] = useState('route');
+export function DepositExpertTraining({ progress, mark, initialActivity, language = 'ru', onFinish, onAssessment, done }) {
+    const [section, setSection] = useState(() => initialActivity === 'practice' ? 'sim' :
+        initialActivity === 'learning' ? 'learn' : initialActivity === 'test' && ['video', 'cards', 'theory', 'cbs'].every(item => progress.includes(item)) ? 'exam' : 'route');
     const [timecode, setTimecode] = useState(null);
     const [transcriptOpen, setTranscriptOpen] = useState(false);
     const [cardIndex, setCardIndex] = useState(0);
@@ -102,6 +104,7 @@ export function DepositExpertTraining({ progress, mark, language = 'ru', onFinis
     const requiredProgress = ['video', 'cards', 'theory', 'cbs'];
     const completedRequired = requiredProgress.filter(item => progress.includes(item)).length;
     const materialsReady = completedRequired === requiredProgress.length;
+    const previousMaterialsReady = useRef(materialsReady);
     const routeEntries = [
         { id: 'learn', title: 'Изучение материала', description: 'Видеоурок и презентация об условиях депозитов', completed: progress.includes('video') },
         { id: 'cards', title: 'Карточки', description: 'Основные термины и определения', completed: progress.includes('cards') },
@@ -116,8 +119,9 @@ export function DepositExpertTraining({ progress, mark, language = 'ru', onFinis
         ['sim', 'cbs', 'Пройди симулятор консультации'],
     ];
     useEffect(() => {
-        if (materialsReady && !done) setSection('exam');
-    }, [materialsReady, done]);
+        if (materialsReady && !done && (!initialActivity || initialActivity === 'test' || !previousMaterialsReady.current)) setSection('exam');
+        previousMaterialsReady.current = materialsReady;
+    }, [materialsReady, done, initialActivity]);
     const sectionIndex = sections.findIndex(([id]) => id === section);
     const previousSection = sections[sectionIndex - 1];
     const nextSection = sections[sectionIndex + 1];
@@ -297,7 +301,7 @@ export function DepositExpertTraining({ progress, mark, language = 'ru', onFinis
             </div> : <div className="deposit-content-card"><small>{t('Клиентка Айгерим, 35 лет', language)}</small><blockquote>{activeScenario.customer}</blockquote><b>{t('Выберите ответ сотрудника:', language)}</b><div className="deposit-scenario-responses">{activeScenario.responses.map(response => <button key={response[0]} className="outline-btn" onClick={() => answerScenario(response)}>{response[0]}</button>)}</div></div>}
         </div>}
 
-        {materialsReady && section === 'exam' && <div className="deposit-section-content"><p className="muted">{t('Итоговый экзамен · зачёт от 70%', language)}</p><ActivityQuiz title={t('Итоговый экзамен', language)} questions={depositFinalExam} pass={70} language={language} onPass={() => { if (!done) onFinish(); }} /></div>}
+        {materialsReady && section === 'exam' && <div className="deposit-section-content"><p className="muted">{t('Итоговый экзамен · зачёт от 70%', language)}</p><ActivityQuiz title={t('Итоговый экзамен', language)} questions={depositFinalExam} pass={70} language={language} onResult={onAssessment} onPass={() => { if (!done) onFinish(); }} /></div>}
 
         <nav className="deposit-window-navigation" aria-label={t('Переход между разделами', language)}>
             <button className="deposit-window-button previous" disabled={!previousSection} onClick={() => previousSection && setSection(previousSection[0])}>

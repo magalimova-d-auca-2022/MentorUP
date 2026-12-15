@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { translateText as t } from '../i18n.jsx';
-import { demoAccounts, employeeForId, workspaceForRole } from '../data/workspaces.js';
+import { demoAccounts, employeeForId, workspaceForRole, accountForEmployee } from '../data/workspaces.js';
 import { DEMO_MODE, DEMO_PASSWORD, signInCredentials, signInDemo } from '../data/auth.js';
+import { employeeRecords } from '../data/employeeDirectory.js';
 import './auth.css';
 
 export function Login({ language, onLanguage, onSignIn }) {
@@ -10,6 +11,7 @@ export function Login({ language, onLanguage, onSignIn }) {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const extraAccounts = employeeRecords.filter(p => !demoAccounts.some(a => a.employeeId === p.id) && accountForEmployee(p.id));
   function submit(event) {
     event.preventDefault();
     if (!username.trim() || !password) { setError('Введите имя пользователя и пароль.'); return; }
@@ -44,6 +46,10 @@ export function Login({ language, onLanguage, onSignIn }) {
               <span><b>{tr(workspaceForRole(account.defaultRole).label)}</b><small>{[person.firstName, person.lastName].filter(Boolean).map(tr).join(' ')}</small></span><span aria-hidden="true">→</span>
             </button>;
           })}</div>
+          <details><summary>{tr('Другие демонстрационные профили')}</summary>
+            <div className="demo-account-list">{extraAccounts.map(p => <button type="button" key={p.id} onClick={() => onSignIn(signInDemo(p.id))}>
+              <span><b>{[p.firstName, p.lastName].filter(Boolean).map(tr).join(' ')}</b><small>{tr(workspaceForRole(accountForEmployee(p.id).defaultRole).label)}</small></span><span>→</span>
+            </button>)}</div></details>
           <details><summary>{tr('Данные для демо-входа')}</summary><p>{tr('Имя пользователя указано в данных аккаунтов. Общий демо-пароль')} <code>{DEMO_PASSWORD}</code></p>
             <ul>{demoAccounts.map(a => <li key={a.username}><code>{a.username}</code> · {tr(workspaceForRole(a.defaultRole).label)}</li>)}</ul></details>
         </div>}

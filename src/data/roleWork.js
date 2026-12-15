@@ -11,7 +11,7 @@ export function readReviews(storage, session) {
   const valid = validateSession(session);
   if (!valid || ![ROLE.QUALITY, ROLE.HR].includes(valid.role)) return {};
   return Object.fromEntries(Object.entries(readStoredReviews(storage)).map(([id, item]) => [
-    id, valid.role === ROLE.QUALITY ? { reviewed: !!item.reviewed } : { draftTitle: item.draftTitle || '', draftNote: item.draftNote || '', reviewed: !!item.reviewed }
+    id, valid.role === ROLE.QUALITY ? { reviewed: !!item.reviewed, updatedAt: item.updatedAt, reviewedAt: item.reviewedAt } : { draftTitle: item.draftTitle || '', draftNote: item.draftNote || '', reviewed: !!item.reviewed, updatedAt: item.updatedAt, draftUpdatedAt: item.draftUpdatedAt }
   ]));
 }
 export function updateReview(session, moduleId, patch, storage) {
@@ -23,7 +23,7 @@ export function updateReview(session, moduleId, patch, storage) {
   const previous = reviews[moduleId] || {};
   const change = quality ? { reviewed: !!patch.reviewed } :
     { draftTitle: String(patch.draftTitle || '').slice(0, 200), draftNote: String(patch.draftNote || '').slice(0, 1000) };
-  try { storage.setItem(KEY, JSON.stringify({ ...reviews, [moduleId]: { ...previous, ...change } })); return true; }
+  try { storage.setItem(KEY, JSON.stringify({ ...reviews, [moduleId]: { ...previous, ...change, updatedAt: new Date().toISOString(), ...(quality ? { reviewedAt: new Date().toISOString() } : { draftUpdatedAt: new Date().toISOString() }) } })); return true; }
   catch { return false; }
 }
 export function workspaceStats(session, learningState, reviews = {}) {

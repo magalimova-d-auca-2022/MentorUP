@@ -1,0 +1,32 @@
+.mentor-workspace-list, .mentor-plan-group { display:grid; gap:12px; margin-top:16px; }
+.mentor-workspace-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid #e5e7eb; text-align:left; color:inherit; background:transparent; }
+button.mentor-workspace-row { width:100%; cursor:pointer; }
+.mentor-workspace-row > span, .mentor-detail-facts { display:grid; gap:4px; }
+.mentor-workspace-row small { color:#687483; }
+.mentor-detail-facts { margin:16px 0; }
+.mentor-plan-group { padding:16px 0; border-top:1px solid #e5e7eb; }
+.mentor-workspace .learning-pane article { margin-top:12px; }
+@media(max-width:600px) { .mentor-workspace-row { flex-wrap:wrap; } }
+.mentor-workspace-row { border:0; border-bottom:1px solid #e5e7eb; }
+button.mentor-workspace-row { padding:12px; border-radius:8px; }
+button.mentor-workspace-row:hover { background:#f9eeeb; }
+
+.mentor-dashboard-summary { align-items:start; grid-template-columns:minmax(0, 1fr) minmax(0, 1.3fr); }
+.mentor-dashboard-summary .panel { padding:20px; min-width:0; }
+.mentor-dashboard-summary h3 { margin:0 0 10px; }
+.mentor-dashboard-summary .muted { margin:0; }
+.mentor-summary-list { list-style:none; margin:0 0 10px; padding:0; color:var(--muted); font-size:14px; }
+.mentor-summary-list li { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 10px; padding:7px 0; border-bottom:1px solid var(--line); }
+.mentor-summary-list li:last-child { border-bottom:0; }
+.mentor-summary-list time { font-size:12px; white-space:nowrap; }
+.mentor-dashboard-summary .text-link { margin-top:4px; }
+.mentor-action-list li { display:block; padding:0; }
+.mentor-action-list button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; padding:8px 0; border:0; background:transparent; text-align:left; color:inherit; }
+.mentor-action-list button > span:first-child { display:grid; gap:3px; min-width:0; }
+.mentor-action-list button b { color:var(--ink); font-size:14px; }
+.mentor-action-list button small, .mentor-action-list time { color:var(--muted); font-size:12px; }
+.mentor-action-list button:hover b { color:var(--red); }
+@media(max-width:760px) {
+  .mentor-dashboard-summary { grid-template-columns:1fr; gap:10px; }
+  .mentor-dashboard-summary .panel { padding:16px; }
+}

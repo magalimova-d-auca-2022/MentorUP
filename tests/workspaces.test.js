@@ -67,7 +67,7 @@ test('routes, actions, branch scope and mentorship respect active role', () => {
   assert.equal(visibleEmployees(null).length, 0);
   assert.equal(visibleEmployees({ ...mentee, role: ROLE.HR }).length, 0);
   assert.equal(diaryAssignments(mentor.employeeId, employeeRecords, ROLE.MENTOR).length, 2);
-  assert.equal(diaryAssignments(mentor.employeeId, employeeRecords, ROLE.MENTEE).length, 0);
+  assert.equal(diaryAssignments(mentor.employeeId, employeeRecords, ROLE.MENTEE)[0].mentor, null);
   assert.equal(diaryAssignments(hr.employeeId, employeeRecords, ROLE.HR).length, 0);
 });
 
@@ -114,7 +114,9 @@ test('demo sign-in seeds existing sample progress without overwriting saved prog
 
 test('learner sidebar preserves the established visual order', () => {
   const expected = ['home', 'ai', 'board', 'plan', 'calendar', 'courses', 'map', 'mentor', 'diary'];
-  for (const role of [ROLE.MENTEE, ROLE.MENTOR]) {
-    assert.deepEqual(workspaceForRole(role).navigation, expected);
-  }
+  assert.deepEqual(workspaceForRole(ROLE.MENTOR).navigation, expected.filter(id => id !== 'courses'));
+  assert.equal(canAccessPage(workspaceForRole(ROLE.MENTOR), 'module'), false);
+  assert.equal(canPerform(ROLE.MENTOR, 'learn'), false);
+  assert.deepEqual(workspaceForRole(ROLE.MENTEE).navigation, expected.filter(id => id !== 'mentor'));
+  assert.equal(canAccessPage(workspaceForRole(ROLE.MENTEE), 'mentor'), false);
 });

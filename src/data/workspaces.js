@@ -1,4 +1,4 @@
-import { employeeRecords } from './employeeDirectory.js';
+import { employeeRecords, findAssignedMentor, findAssignedMentees, sameBranch } from './employeeDirectory.js';
 
 export const ROLE = Object.freeze({
   MENTEE: 'MENTEE', MENTOR: 'MENTOR', QUALITY: 'QUALITY_CONTROL',
@@ -8,15 +8,19 @@ const learner = ['home', 'profile', 'plan', 'calendar', 'courses', 'module', 'ma
 // Match the learner dashboard's established sidebar order for both roles.
 const learnerNavigation = ['home', 'ai', 'board', 'plan', 'calendar', 'courses', 'map', 'mentor', 'diary'];
 export const workspaces = [
-  { id: ROLE.MENTEE, label: 'Подопечный', name: 'Рабочее место подопечного', description: 'Обучение, наставник и личный дневник.', pages: learner, navigation: learnerNavigation, shortcuts: ['plan', 'courses', 'mentor', 'diary'], actions: ['learn', 'diary.write'] },
-  { id: ROLE.MENTOR, label: 'Наставник', name: 'Рабочее место наставника', description: 'Подопечные, обучение и передача знаний.', pages: learner, navigation: learnerNavigation, shortcuts: ['mentor', 'diary', 'courses'], actions: ['learn', 'diary.write', 'mentees.read'] },
-  { id: ROLE.QUALITY, label: 'ОКК', name: 'Отдел контроля качества', description: 'Проверка качества учебных материалов.', pages: ['home', 'profile', 'quality-review'], navigation: ['home', 'quality-review'], shortcuts: ['quality-review'], actions: ['quality.review'] },
-  { id: ROLE.DIRECTOR, label: 'Директор филиала', name: 'Рабочее место директора филиала', description: 'Обзор сотрудников и обучения своего филиала.', pages: ['home', 'profile', 'branch-overview', 'map', 'calendar'], navigation: ['home', 'branch-overview', 'map', 'calendar'], shortcuts: ['branch-overview', 'map', 'calendar'], actions: ['branch.read', 'branch.review'] },
-  { id: ROLE.HR, label: 'ОРП', name: 'Отдел развития персонала', description: 'Управление учебным контентом и справочником.', pages: ['home', 'profile', 'content-management', 'map', 'calendar'], navigation: ['home', 'content-management', 'map', 'calendar'], shortcuts: ['content-management', 'map', 'calendar'], actions: ['content.manage', 'directory.read'] },
+  { id: ROLE.MENTEE, label: 'Подопечный', name: 'Рабочее место подопечного', description: 'Обучение, наставник и личный дневник.', pages: learner.filter(id => id !== 'mentor'), navigation: learnerNavigation.filter(id => id !== 'mentor'), shortcuts: ['plan', 'courses', 'diary'], actions: ['learn', 'diary.write'] },
+  { id: ROLE.MENTOR, label: 'Наставник', name: 'Рабочее место наставника', description: 'Подопечные, обучение и передача знаний.', pages: ['home', 'profile', 'plan', 'calendar', 'map', 'board', 'ai', 'store', 'mentor', 'diary', 'mentor-preview', 'mentor-mentee', 'mentor-cbs'], navigation: learnerNavigation.filter(id => id !== 'courses'), shortcuts: ['mentor', 'diary', 'plan'], actions: ['training.preview', 'diary.write', 'mentees.read'] },
+  { id: ROLE.QUALITY, label: 'ОКК', name: 'Отдел контроля качества', description: 'Мониторинг адаптации и наставничества.', pages: ['home', 'profile', 'ai', 'map', 'quality-review', 'quality-mentorship', 'feedback-inbox', 'bonus-admin', 'store-management', 'quality-reports'], navigation: ['home', 'ai', 'map', 'quality-mentorship', 'feedback-inbox', 'bonus-admin', 'store-management', 'quality-reports'], shortcuts: ['quality-mentorship', 'feedback-inbox', 'quality-reports'], actions: ['quality.review', 'quality.monitor', 'bonus.allocate', 'store.manage'] },
+  { id: ROLE.DIRECTOR, label: 'Директор филиала', name: 'Рабочее место директора филиала', description: 'Обзор сотрудников и обучения своего филиала.', pages: ['home', 'profile', 'ai', 'employees', 'map', 'director-mentorship', 'director-assignment', 'store-management'], navigation: ['home', 'ai', 'employees', 'map', 'director-mentorship', 'director-assignment', 'store-management'], shortcuts: ['employees', 'director-assignment', 'director-mentorship'], actions: ['branch.read', 'branch.review', 'mentorship.manage', 'store.manage'] },
+  { id: ROLE.HR, label: 'ОРП', name: 'Отдел развития персонала', description: 'Управление учебным контентом и справочником.', pages: ['home', 'profile', 'content-management', 'mentorship-management', 'map', 'calendar', 'store-management'], navigation: ['home', 'content-management', 'mentorship-management', 'map', 'calendar', 'store-management'], shortcuts: ['content-management', 'mentorship-management', 'map', 'calendar'], actions: ['content.manage', 'directory.read', 'store.manage', 'mentorship.manage'] },
 ];
 export const workspaceForRole = role => workspaces.find(item => item.id === role) || null;
-export const canAccessPage = (workspace, page) => !!workspace?.pages.includes(page);
-export const canPerform = (role, action) => !!workspaceForRole(role)?.actions.includes(action);
+const commonPages = ['profile', 'statistics', 'help', 'store', 'cbs'];
+const commonActions = ['feedback.submit', 'rewards.redeem'];
+export const canAccessPage = (workspace, page) => !!workspace && (commonPages.includes(page) ||
+  (page === 'feedback-inbox' && workspace.id === ROLE.QUALITY) || workspace.pages.includes(page));
+export const canPerform = (role, action) => !!workspaceForRole(role) &&
+  (commonActions.includes(action) || (action === 'feedback.review' && role === ROLE.QUALITY) || workspaceForRole(role).actions.includes(action));
 
 // One employee record per person. Roles are assignments, independent of job and mentorship status.
 export const demoAccounts = [
@@ -26,7 +30,15 @@ export const demoAccounts = [
   { employeeId: 'demo-workspace-director', username: 'demo.director', roles: [ROLE.DIRECTOR], defaultRole: ROLE.DIRECTOR },
   { employeeId: 'demo-workspace-people', username: 'demo.hr', roles: [ROLE.HR], defaultRole: ROLE.HR },
 ];
-export const accountForEmployee = id => demoAccounts.find(account => account.employeeId === id) || null;
+export function accountForEmployee(id) {
+  const fixed = demoAccounts.find(account => account.employeeId === id);
+  if (fixed) return fixed;
+  const person = employeeRecords.find(p => p.id === id && p.isPlaceholder && !p.workspaceRole);
+  const roles = (person?.demoWorkspaceRoles || []).filter(role => workspaceForRole(role) &&
+    (role !== ROLE.MENTEE || person.mentorshipStatus === 'mentee') &&
+    (role !== ROLE.MENTOR || person.mentorshipStatus === 'mentor'));
+  return roles.length ? { employeeId: id, username: 'demo.' + id, roles, defaultRole: roles[0] } : null;
+}
 export const employeeForId = id => employeeRecords.find(person => person.id === id) || null;
 
 export function visibleEmployees(session, records = employeeRecords) {
@@ -36,9 +48,15 @@ export function visibleEmployees(session, records = employeeRecords) {
   if (!actor) return [];
   switch (session.role) {
     case ROLE.HR: return records;
-    case ROLE.DIRECTOR: return actor.branch ? records.filter(person => person.branch === actor.branch) : [actor];
-    case ROLE.MENTOR: return records.filter(person => person.id === actor.id || person.mentorId === actor.id);
-    case ROLE.MENTEE: return records.filter(person => person.id === actor.id || person.id === actor.mentorId);
+    case ROLE.DIRECTOR: return actor.branch ? records.filter(person => sameBranch(person, actor)) : [];
+    case ROLE.MENTOR: {
+      const ids = new Set(findAssignedMentees(records, actor.id).map(person => person.id));
+      return records.filter(person => person.id === actor.id || ids.has(person.id));
+    }
+    case ROLE.MENTEE: {
+      const mentor = findAssignedMentor(records, actor.id);
+      return records.filter(person => person.id === actor.id || person.id === mentor?.id);
+    }
     default: return [actor];
   }
 }

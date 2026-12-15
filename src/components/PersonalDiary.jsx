@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { employeeRecords } from '../data/employeeDirectory.js';
-import { categories, stages, noteCategories, trainingModules, localDate, diaryAssignments, getDiary,
+import { categories, stages, activityTypes, activityTypeLabels as activityLabels, entryActivityType, requiresPractice, noteCategories, trainingModules, localDate, diaryAssignments, getDiary,
   saveEntry, deleteEntry, saveNote, deleteNote, pinNote, readDraft, writeDraft, isDiaryStorageEvent } from '../data/personalDiary.js';
 import { translateText } from '../i18n.jsx';
 import './personal-diary.css';
@@ -14,11 +14,11 @@ const stageLabels = {
   independent: 'Самостоятельная практика', revisit: 'Требуется дополнительная практика',
 };
 const noteLabels = {
-  meetings: 'Подготовка к встречам', materials: 'Материалы для обучения', ideas: 'Идеи', personal: 'Личные заметки',
+  mentoring: 'Подготовка к наставничеству', materials: 'Материалы для обучения', ideas: 'Идеи', personal: 'Личные заметки',
   learning: 'Заметки по обучению', questions: 'Вопросы', information: 'Полезная информация',
 };
-const emptyFilters = { search: '', category: '', author: '', stage: '', from: '', to: '' };
-const emptyEntry = () => ({ activityDate: localDate(), topic: '', description: '', category: '', stage: '', notes: '', trainingId: '' });
+const emptyFilters = { search: '', category: '', stage: '', activityType: '', from: '', to: '' };
+const emptyEntry = role => ({ activityDate: localDate(), topic: '', description: '', activityType: role === 'mentor' ? 'explained' : 'guided', practiceRequired: false, shareWithQuality: false, category: '', stage: '', notes: '', trainingId: '' });
 const emptyNote = () => ({ title: '', content: '', category: '', pinned: false });
 const personName = person => [person?.firstName, person?.lastName].filter(Boolean).join(' ');
 const localizedName = (person, language) => personName(person).split(' ').map(part => translateText(part, language)).join(' ');
@@ -37,6 +37,7 @@ function Avatar({ person, language }) {
 }
 function ProfileStrip({ assignment, language, tr }) {
   const partner = assignment.role === 'mentor' ? assignment.mentee : assignment.mentor;
+  if (!partner) return <p className="muted">{tr('Наставник пока не назначен.')}</p>;
   return <div className="diary-partner">
     <Avatar person={partner} language={language} />
     <div><small>{tr(assignment.role === 'mentor' ? 'Выбранный подопечный' : 'Ваш наставник')}</small>
@@ -52,7 +53,7 @@ function SelectField({ label, value, onChange, options, placeholder, tr }) {
   </select></label>;
 }
 function useDraftForm(key, initial, editing) {
-  const [fields, setFields] = useState(() => readDraft(key) || initial());
+  const [fields, setFields] = useState(() => ({ ...initial(), ...(readDraft(key) || {}) }));
   useEffect(() => {
     try {
       if (editing || Object.entries(fields).some(([k, v]) => !['activityDate', 'pinned'].includes(k) && !!v)) writeDraft(key, fields);
@@ -65,7 +66,8 @@ function useDraftForm(key, initial, editing) {
 function EntryForm({ actorId, activeRole, assignment, entry, language, tr, onCancel, onSaved, onError }) {
   const key = 'entry:' + actorId + ':' + assignment.mentee.id + ':' + (entry?.id || 'new');
   const initial = () => entry ? { ...entry, topic: displayContent(entry.topic, entry.isDemo, language),
-    description: displayContent(entry.description, entry.isDemo, language), notes: displayContent(entry.notes || '', entry.isDemo, language) } : emptyEntry();
+    description: displayContent(entry.description, entry.isDemo, language), notes: displayContent(entry.notes || '', entry.isDemo, language),
+    activityType: entryActivityType(entry), practiceRequired: requiresPractice(entry) } : emptyEntry(assignment.role);
   const [fields, change, clear] = useDraftForm(key, initial, !!entry);
   function submit(e) {
     e.preventDefault();
@@ -74,19 +76,23 @@ function EntryForm({ actorId, activeRole, assignment, entry, language, tr, onCan
   }
   return <form className="diary-editor" onSubmit={submit}>
     <h3>{tr(entry ? 'Редактировать запись' : assignment.role === 'mentor' ? 'Добавить запись о наставничестве' : 'Добавить запись об обучении')}</h3>
-    <p className="diary-info">{tr('Запись видна вам и вашему назначенному наставнику или подопечному.')} {tr('Не указывайте имена клиентов, номера счетов, документы или пароли.')}</p>
+    <p className="diary-info">{tr('По умолчанию запись видна только вам. Не указывайте данные клиентов или пароли.')}</p>
     <div className="diary-form-grid">
       <label className="diary-field"><span>{tr('Дата')}</span><input type="date" value={fields.activityDate} onChange={e => change('activityDate', e.target.value)} /></label>
       <label className="diary-field"><span>{tr('Тема')} *</span><input required value={fields.topic} onChange={e => change('topic', e.target.value)} placeholder={tr('Например, работа с CBS')} /></label>
       <label className="diary-field diary-wide"><span>{tr(assignment.role === 'mentor' ? 'Что вы объяснили или продемонстрировали своему менти?' : 'Что вы изучили или отработали на практике?')} *</span>
         <textarea required value={fields.description} onChange={e => change('description', e.target.value)}
           placeholder={tr(assignment.role === 'mentor' ? 'Опишите, что вы показали или объяснили.' : 'Опишите, что вы узнали или попробовали.')} /></label>
-      <SelectField label="Категория" value={fields.category} onChange={v => change('category', v)} options={categories.map(k => [k, categoryLabels[k]])} placeholder="Не выбрана" tr={tr} />
+      <SelectField label="Тип активности" value={fields.activityType} onChange={v => change('activityType', v)} options={activityTypes.map(k => [k, activityLabels[k]])} tr={tr} />
       <SelectField label="Этап освоения" value={fields.stage} onChange={v => change('stage', v)} options={stages.map(k => [k, stageLabels[k]])} placeholder="Не выбран" tr={tr} />
-      <SelectField label="Связанный тренинг" value={fields.trainingId} onChange={v => change('trainingId', v)} options={trainingModules.map(m => [m.id, m.title])} placeholder="Не выбран" tr={tr} />
-      <label className="diary-field diary-wide"><span>{tr('Дополнительные заметки')}</span><textarea value={fields.notes} onChange={e => change('notes', e.target.value)} /></label>
+      <label className="diary-check"><input type="checkbox" checked={!!fields.practiceRequired} onChange={e => change('practiceRequired', e.target.checked)} />{tr('Требуется дополнительная практика')}</label>
     </div>
-    <p className="muted diary-stage-help">{tr('Этап описывает занятие со слов автора и не является оценкой навыков.')}</p>
+    <details className="diary-optional"><summary>{tr('Дополнительные параметры')}</summary><div className="diary-form-grid">
+      <label className="diary-check"><input type="checkbox" checked={!!fields.shareWithQuality} onChange={e => change('shareWithQuality', e.target.checked)} />{tr('Поделиться записью с ОКК')}</label>
+      {fields.shareWithQuality && <p className="muted">{tr('ОКК увидит тему, описание и сведения о практике. Личные заметки останутся приватными.')}</p>}
+      <SelectField label="Категория" value={fields.category} onChange={v => change('category', v)} options={categories.map(k => [k, categoryLabels[k]])} placeholder="Не выбрана" tr={tr} />
+      <SelectField label="Связанный тренинг" value={fields.trainingId} onChange={v => change('trainingId', v)} options={trainingModules.map(m => [m.id, m.title])} placeholder="Не выбран" tr={tr} />
+    </div></details>
     <div className="diary-actions"><button className="primary-btn" type="submit">{tr('Сохранить запись')}</button>
       <button className="outline-btn" type="button" onClick={() => { clear(); onCancel(); }}>{tr('Отмена')}</button></div>
   </form>;
@@ -114,11 +120,13 @@ function EntryContent({ entry, language, tr, onOpenTraining, canOpenTraining }) 
   return <>
     <p className="diary-body">{displayContent(entry.description, entry.isDemo, language)}</p>
     <div className="diary-tags">
+      <span>{tr(activityLabels[entryActivityType(entry)])}</span>
+      {requiresPractice(entry) && <span>{tr('Требуется дополнительная практика')}</span>}
       {entry.category && <span>{tr('Категория')}: {tr(categoryLabels[entry.category])}</span>}
       {entry.stage && <span>{tr('Этап освоения')}: {tr(stageLabels[entry.stage])}</span>}
-      {training && <button type="button" className="diary-training-link" disabled={!canOpenTraining?.(training.id)}
-        title={!canOpenTraining?.(training.id) ? tr('Тренинг пока закрыт') : undefined}
-        onClick={() => onOpenTraining?.(training.id)}>{tr('Связанный тренинг')}: {tr(training.title)} ↗</button>}
+      {training && <button type="button" className="diary-training-link" disabled={!canOpenTraining?.(training.id, entry.menteeId)}
+        title={!canOpenTraining?.(training.id, entry.menteeId) ? tr('Тренинг пока закрыт') : undefined}
+        onClick={() => onOpenTraining?.(training.id, entry.menteeId)}>{tr('Связанный тренинг')}: {tr(training.title)} ↗</button>}
     </div>
     {entry.notes && <p className="diary-body"><b>{tr('Дополнительные заметки')}: </b>{displayContent(entry.notes, entry.isDemo, language)}</p>}
   </>;
@@ -139,7 +147,7 @@ function EntryCard({ entry, actorId, language, tr, onOpen, onEdit, onDelete, onO
   const author = findPerson(entry.authorId);
   return <article className="diary-card">
     <div className="diary-card-top"><span>{formatDate(entry.activityDate, language)}</span><div className="diary-tags">
-      {entry.isDemo && <span>{tr('Демо-запись')}</span>}<i>{tr(entry.authorRole === 'mentor' ? 'Наставник' : 'Подопечный')}</i></div></div>
+      <i>{tr(entry.authorRole === 'mentor' ? 'Наставник' : 'Подопечный')}</i></div></div>
     <h3>{displayContent(entry.topic, entry.isDemo, language)}</h3>
     <div className="diary-author"><Avatar person={author} language={language} /><span>{localizedName(author, language)}</span></div>
     <EntryContent entry={entry} language={language} tr={tr} onOpenTraining={onOpenTraining} canOpenTraining={canOpenTraining} />
@@ -155,17 +163,13 @@ function NoteContent({ content }) {
     return <React.Fragment key={index}><a href={link} target="_blank" rel="noopener noreferrer">{link}</a>{part.slice(link.length)}</React.Fragment>;
   });
 }
-function overview(entries) {
-  const unique = list => new Set(list.map(e => e.topic.trim().toLocaleLowerCase().replace(/\s+/g, ' '))).size;
-  return [unique(entries), unique(entries.filter(e => ['guided', 'independent'].includes(e.stage))), unique(entries.filter(e => e.stage === 'revisit'))];
+export function PersonalDiary({ actorId, activeRole, language, initialMenteeId, onOpenTraining, canOpenTraining }) {
+  return <DiaryView key={actorId + (activeRole || '') + (initialMenteeId || '')} initialMenteeId={initialMenteeId} actorId={actorId} activeRole={activeRole} language={language} onOpenTraining={onOpenTraining} canOpenTraining={canOpenTraining} />;
 }
-export function PersonalDiary({ actorId, activeRole, language, onOpenTraining, canOpenTraining }) {
-  return <DiaryView key={actorId + (activeRole || '')} actorId={actorId} activeRole={activeRole} language={language} onOpenTraining={onOpenTraining} canOpenTraining={canOpenTraining} />;
-}
-function DiaryView({ actorId, activeRole, language, onOpenTraining, canOpenTraining }) {
+function DiaryView({ actorId, activeRole, language, initialMenteeId, onOpenTraining, canOpenTraining }) {
   const tr = value => translateText(value, language);
   const assignments = diaryAssignments(actorId, employeeRecords, activeRole);
-  const [menteeId, setMenteeId] = useState(assignments[0]?.mentee.id || '');
+  const [menteeId, setMenteeId] = useState(assignments.find(a => a.mentee.id === initialMenteeId)?.mentee.id || assignments[0]?.mentee.id || '');
   const [tab, setTab] = useState('journal');
   const [filters, setFilters] = useState(emptyFilters);
   const [noteSearch, setNoteSearch] = useState('');
@@ -188,11 +192,10 @@ function DiaryView({ actorId, activeRole, language, onOpenTraining, canOpenTrain
   const matches = value => String(value || '').toLocaleLowerCase().includes(filters.search.trim().toLocaleLowerCase());
   const visible = entries.filter(e => matches([displayContent(e.topic, e.isDemo, language), displayContent(e.description, e.isDemo, language),
     displayContent(e.notes, e.isDemo, language), tr(categoryLabels[e.category] || ''), tr(stageLabels[e.stage] || '')].join(' '))
-    && (!filters.category || e.category === filters.category) && (!filters.author || e.authorId === filters.author || e.authorRole === filters.author)
-    && (!filters.stage || e.stage === filters.stage) && (!filters.from || e.activityDate >= filters.from) && (!filters.to || e.activityDate <= filters.to))
+    && (!filters.category || e.category === filters.category)
+    && (!filters.stage || e.stage === filters.stage) && (!filters.activityType || entryActivityType(e) === filters.activityType)
+    && (!filters.from || e.activityDate >= filters.from) && (!filters.to || e.activityDate <= filters.to))
     .sort((a, b) => b.activityDate.localeCompare(a.activityDate) || b.createdAt.localeCompare(a.createdAt));
-  const authors = [...new Set(entries.map(e => e.authorId))].map(id => [id, localizedName(findPerson(id), language)]);
-  const metrics = overview(entries);
   const visibleNotes = notes.filter(n => (n.title + ' ' + n.content).toLocaleLowerCase().includes(noteSearch.trim().toLocaleLowerCase()))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
   function removeEntry(entry) {
@@ -205,7 +208,7 @@ function DiaryView({ actorId, activeRole, language, onOpenTraining, canOpenTrain
   }
   return <section className="panel diary-page">
     <div className="section-head"><div><span className="eyebrow">{tr('ПОДДЕРЖКА И РАЗВИТИЕ')}</span><h2>{tr('Личный дневник')}</h2></div></div>
-    <p className="muted panel-intro">{tr(role === 'mentor' ? 'Фиксируйте переданные знания и отслеживайте практическое развитие ваших менти.' : 'Сохраняйте информацию о полученных знаниях, практических навыках и опыте в процессе адаптации.')}</p>
+    <p className="muted panel-intro">{tr('Ваши записи и личные заметки доступны только вам.')}</p>
     <div className="diary-tabs" role="tablist" aria-label={tr('Разделы дневника')}>
       {[['journal', 'Дневник развития'], ['notes', 'Личные заметки']].map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id}
         onClick={() => { setTab(id); setEditor(null); setMessage(''); }}>{tr(label)}</button>)}
@@ -216,16 +219,14 @@ function DiaryView({ actorId, activeRole, language, onOpenTraining, canOpenTrain
         {assignments.length > 1 && <SelectField label="Выберите подопечного" value={menteeId} onChange={v => { setMenteeId(v); setEditor(null); setMessage(''); }}
           options={assignments.map(a => [a.mentee.id, localizedName(a.mentee, language)])} tr={tr} />}
         <ProfileStrip assignment={assignment} language={language} tr={tr} />
-        <div className="diary-metrics">{['Изученные темы', 'Практические занятия', 'Темы для повторения'].map((label, index) =>
-          <div key={label}><strong>{metrics[index]}</strong><span>{tr(label)}</span></div>)}</div>
-        <div className="diary-heading"><h3>{tr('История развития')}</h3>
+        <div className="diary-heading"><h3>{tr(role === 'mentor' ? 'Мои записи о наставничестве' : 'Мои записи об обучении')}</h3>
           <button className="primary-btn" onClick={() => { setEditor({ type: 'entry' }); setMessage(''); }}>{tr(role === 'mentor' ? 'Добавить запись о наставничестве' : 'Добавить запись об обучении')}</button></div>
         {editor?.type === 'entry' && <EntryForm key={editor.entry?.id || 'new'} actorId={actorId} activeRole={activeRole} assignment={assignment} entry={editor.entry} language={language} tr={tr}
           onCancel={() => setEditor(null)} onSaved={() => refresh('Запись сохранена.')} onError={error} />}
         <div className="diary-filters">
           <label className="diary-field diary-wide"><span>{tr('Поиск записей')}</span><input value={filters.search} onChange={e => updateFilter('search', e.target.value)} placeholder={tr('Тема или описание')} /></label>
           <SelectField label="Категория" value={filters.category} onChange={v => updateFilter('category', v)} options={categories.map(k => [k, categoryLabels[k]])} placeholder="Все категории" tr={tr} />
-          <SelectField label="Автор или роль" value={filters.author} onChange={v => updateFilter('author', v)} options={[...authors, ['mentor', 'Наставник'], ['mentee', 'Подопечный']]} placeholder="Все авторы" tr={tr} />
+          <SelectField label="Тип активности" value={filters.activityType} onChange={v => updateFilter('activityType', v)} options={activityTypes.map(k => [k, activityLabels[k]])} placeholder="Все типы" tr={tr} />
           <SelectField label="Этап освоения" value={filters.stage} onChange={v => updateFilter('stage', v)} options={stages.map(k => [k, stageLabels[k]])} placeholder="Все этапы" tr={tr} />
           {[[ 'from', 'Дата с' ], [ 'to', 'Дата по' ]].map(([key, label]) => <label className="diary-field" key={key}><span>{tr(label)}</span>
             <input type="date" value={filters[key]} onChange={e => updateFilter(key, e.target.value)} /></label>)}

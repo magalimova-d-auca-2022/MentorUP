@@ -1,5 +1,7 @@
 import { employeeRecords, findAssignedMentor, findAssignedMentees } from './employeeDirectory.js';
 import { trainingModules } from './learningModules.js';
+import { validateSession } from './auth.js';
+import { ROLE } from './workspaces.js';
 export { trainingModules } from './learningModules.js';
 
 // This browser store is for the prototype only. Production access must be
@@ -9,8 +11,17 @@ const DRAFT_PREFIX = 'mentorup-diary-draft-v1:';
 export const diaryAccountKey = 'mentorup-demo-account';
 export const categories = ['products', 'practice', 'systems', 'processes', 'service', 'other'];
 export const stages = ['intro', 'guided', 'independent', 'revisit'];
+export const activityTypes = ['explained', 'demonstration', 'guided', 'independent', 'additional'];
+export const activityTypeLabels = {
+  explained: 'Объяснение темы', demonstration: 'Практическая демонстрация', guided: 'Практика с наставником',
+  independent: 'Самостоятельная практика', additional: 'Требуется дополнительная практика',
+};
+export const entryActivityType = entry => activityTypes.includes(entry.activityType) ? entry.activityType :
+  ({ intro: 'explained', guided: 'guided', independent: 'independent', revisit: 'additional' })[entry.stage] ||
+  (entry.authorRole === 'mentor' || entry.role === 'mentor' ? 'explained' : 'guided');
+export const requiresPractice = entry => !!entry.practiceRequired || entry.stage === 'revisit' || entry.activityType === 'additional';
 export const noteCategories = {
-  mentor: ['meetings', 'materials', 'ideas', 'personal'],
+  mentor: ['mentoring', 'materials', 'ideas', 'personal'],
   mentee: ['learning', 'questions', 'information', 'personal'],
 };
 
@@ -40,11 +51,13 @@ function initialStore() {
   });
   return { entries, notes: [] };
 }
-function read() {
-  const raw = localStorage.getItem(STORE_KEY);
+function read(storage = localStorage) {
+  const raw = storage.getItem(STORE_KEY);
   if (raw === null) return initialStore();
   const data = JSON.parse(raw);
   if (!Array.isArray(data.entries) || !Array.isArray(data.notes)) throw new Error('invalid-store');
+  // Preserve older private notes while replacing the retired category label.
+  data.notes = data.notes.map(note => note.category === 'meetings' ? { ...note, category: 'mentoring' } : note);
   return data;
 }
 function write(data) { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
@@ -57,25 +70,39 @@ export function diaryAssignments(actorId, records = employeeRecords, activeRole 
     id: assignmentId(actorId, mentee.id), mentor: actor, mentee, role: 'mentor',
   }));
   const mentor = findAssignedMentor(records, actorId);
-  return mentor ? [{ id: assignmentId(mentor.id, actorId), mentor, mentee: actor, role: 'mentee' }] : [];
+  return mentor ? [{ id: assignmentId(mentor.id, actorId), mentor, mentee: actor, role: 'mentee' }] : activeRole === 'MENTEE' ? [{ id: 'self:' + actorId, mentor: null, mentee: actor, role: 'mentee' }] : [];
 }
-export function getDiary(actorId, menteeId, activeRole = null) {
+export function getDiary(actorId, menteeId, activeRole = null, storage = localStorage) {
   const assignment = diaryAssignments(actorId, employeeRecords, activeRole).find(a => a.mentee.id === menteeId);
-  const data = read();
-  // History follows the mentee. Only the current assignment grants access.
-  const entries = assignment ? data.entries.filter(e => e.menteeId === menteeId) : [];
+  const data = read(storage);
+  // Each role sees only its own entries for the selected assignment.
+  const entries = assignment ? data.entries.filter(e => e.assignmentId === assignment.id && e.menteeId === menteeId &&
+    e.authorId === actorId && e.authorRole === assignment.role) : [];
   return { assignment, entries, notes: (!activeRole || ['MENTOR', 'MENTEE'].includes(activeRole)) ? data.notes.filter(n => n.ownerId === actorId) : [] };
 }
+// Mentor workspace previews contain only the mentor's own entries.
+export function mentorJournalEntries(mentorId, menteeId, activeRole, storage = localStorage) {
+  if (activeRole !== 'MENTOR' || !diaryAssignments(mentorId, employeeRecords, activeRole).some(a => a.mentee.id === menteeId)) return [];
+  return read(storage).entries.filter(entry => entry.menteeId === menteeId && entry.assignmentId === assignmentId(mentorId, menteeId) &&
+    entry.authorId === mentorId && entry.authorRole === 'mentor')
+    .map(({ id, topic, description, activityDate, authorId, authorRole, isDemo, stage, trainingId, activityType, practiceRequired }) =>
+      ({ id, topic, description, activityDate, authorId, authorRole, isDemo, stage, trainingId, activityType, practiceRequired }));
+}
+
 export function saveEntry(actorId, menteeId, fields, entryId, activeRole = null) {
   const data = read();
   const assignment = diaryAssignments(actorId, employeeRecords, activeRole).find(a => a.mentee.id === menteeId);
   if (!assignment) throw new Error('access');
   const existing = entryId && data.entries.find(e => e.id === entryId);
-  if (entryId && (!existing || existing.authorId !== actorId || existing.menteeId !== menteeId)) throw new Error('access');
+  if (entryId && (!existing || existing.authorId !== actorId || existing.menteeId !== menteeId ||
+    existing.assignmentId !== assignment.id || existing.authorRole !== assignment.role)) throw new Error('access');
   if (!fields.topic?.trim() || !fields.description?.trim()) throw new Error('required');
   const now = new Date().toISOString();
   const content = { topic: fields.topic.trim(), description: fields.description.trim(), activityDate: fields.activityDate || localDate(),
     category: categories.includes(fields.category) ? fields.category : '', stage: stages.includes(fields.stage) ? fields.stage : '',
+    activityType: activityTypes.includes(fields.activityType) ? fields.activityType : (assignment.role === 'mentor' ? 'explained' : 'guided'),
+    practiceRequired: !!fields.practiceRequired,
+    shareWithQuality: fields.shareWithQuality === true,
     notes: fields.notes?.trim() || '', trainingId: trainingModules.some(m => m.id === fields.trainingId) ? fields.trainingId : '',
     updatedAt: now, isDemo: false };
   const entry = existing ? { ...existing, ...content } : { ...content, id: id(), assignmentId: assignment.id,
@@ -83,10 +110,24 @@ export function saveEntry(actorId, menteeId, fields, entryId, activeRole = null)
   data.entries = existing ? data.entries.map(e => e.id === entryId ? entry : e) : [...data.entries, entry];
   write(data);
 }
+
+// Only explicitly shared professional content is returned to Quality Control.
+// Private notes, supplementary notes and drafts are never included.
+export function qualitySharedActivities(session, storage = localStorage) {
+  if (validateSession(session)?.role !== ROLE.QUALITY) return [];
+  return read(storage).entries.filter(e => {
+    const mentor = findAssignedMentor(employeeRecords, e.menteeId);
+    return e.shareWithQuality === true && mentor && e.assignmentId === assignmentId(mentor.id, e.menteeId) &&
+      ((e.authorRole === 'mentor' && e.authorId === mentor.id) || (e.authorRole === 'mentee' && e.authorId === e.menteeId));
+  }).map(({ id, menteeId, authorId, authorRole, topic, description, activityDate, activityType, stage, practiceRequired, isDemo }) =>
+    ({ id, menteeId, authorId, authorRole, topic, description, activityDate, activityType, stage, practiceRequired, isDemo }));
+}
 export function deleteEntry(actorId, menteeId, entryId, activeRole = null) {
   const data = read();
   const entry = data.entries.find(e => e.id === entryId);
-  if (!diaryAssignments(actorId, employeeRecords, activeRole).some(a => a.mentee.id === menteeId) || !entry || entry.authorId !== actorId || entry.menteeId !== menteeId) throw new Error('access');
+  const assignment = diaryAssignments(actorId, employeeRecords, activeRole).find(a => a.mentee.id === menteeId);
+  if (!assignment || !entry || entry.authorId !== actorId || entry.menteeId !== menteeId ||
+    entry.assignmentId !== assignment.id || entry.authorRole !== assignment.role) throw new Error('access');
   data.entries = data.entries.filter(e => e.id !== entryId);
   write(data);
 }
@@ -116,7 +157,10 @@ export function pinNote(actorId, noteId) {
   write(data);
 }
 export function readDraft(key) {
-  try { return JSON.parse(localStorage.getItem(DRAFT_PREFIX + key) || 'null'); } catch { return null; }
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_PREFIX + key) || 'null');
+    return draft?.category === 'meetings' ? { ...draft, category: 'mentoring' } : draft;
+  } catch { return null; }
 }
 export function writeDraft(key, value) {
   if (value) localStorage.setItem(DRAFT_PREFIX + key, JSON.stringify(value));
