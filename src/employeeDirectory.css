@@ -962,7 +962,7 @@
 
 .mentee-profile-summary {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     align-items: center;
     padding: 15px 0;
@@ -981,7 +981,8 @@
 
 .mentee-profile-summary strong {
     color: var(--red);
-    font-size: 18px
+    font-size: 18px;
+    overflow-wrap: anywhere
 }
 
 .mentee-profile-summary .mentee-progress-bar {
@@ -1100,6 +1101,15 @@
     .mentee-section-heading {
         align-items: flex-start;
         flex-direction: column
+    }
+
+    .mentee-profile-summary {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px
+    }
+
+    .mentee-profile-summary>div:last-of-type {
+        grid-column: 1 / -1
     }
 }
 

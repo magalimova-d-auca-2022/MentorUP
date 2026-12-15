@@ -1,7 +1,7 @@
 // Clearly marked demonstration records. Replace with an approved HR directory feed before launch.
 // Do not treat these placeholders as real employee names or contact details.
 const marketingModules = [
-  { id: 'products', title: 'Продукты банка' },
+  { id: 'products', title: 'Deposit Expert · DemirBank' },
   { id: 'service', title: 'Клиентский сервис' },
   { id: 'security', title: 'Информационная безопасность' },
   { id: 'crm', title: 'Работа в CRM' },
@@ -121,8 +121,8 @@ export const employeeDirectory = [
   {
     id: 'demo-hr-head',
     firstName: 'Имя руководителя',
-    lastName: 'HR (пример)',
-    position: 'Руководитель HR-подразделения (пример)',
+    lastName: 'отдел кадров (пример)',
+    position: 'Руководитель отдела кадров (пример)',
     department: 'HR',
     division: 'Liverpool',
     branch: null,
@@ -132,8 +132,8 @@ export const employeeDirectory = [
     mentorshipStatus: 'not-assigned',
     mentorId: null,
     avatar: null,
-    responsibilities: 'Координация адаптации сотрудников и внутренних HR-процессов. Демонстрационное описание.',
-    contactTopics: ['Адаптация сотрудников', 'HR-политики', 'Отпуска и больничные', 'Кадровые документы'],
+    responsibilities: 'Координация адаптации сотрудников и внутренних кадровых процессов. Демонстрационное описание.',
+    contactTopics: ['Адаптация сотрудников', 'Кадровые политики', 'Отпуска и больничные', 'Кадровые документы'],
     contactInformation: null,
     isPlaceholder: true,
   },
@@ -141,7 +141,7 @@ export const employeeDirectory = [
     id: 'demo-hr-onboarding',
     firstName: 'Имя специалиста',
     lastName: 'по адаптации (пример)',
-    position: 'HR-специалист · адаптация (пример)',
+    position: 'Специалист отдела кадров · адаптация (пример)',
     department: 'HR',
     division: 'Liverpool',
     branch: null,
@@ -160,7 +160,7 @@ export const employeeDirectory = [
     id: 'demo-hr-documents',
     firstName: 'Имя специалиста',
     lastName: 'по кадровым вопросам (пример)',
-    position: 'HR-специалист · кадровые процессы (пример)',
+    position: 'Специалист отдела кадров · кадровые процессы (пример)',
     department: 'HR',
     division: 'Liverpool',
     branch: null,
@@ -179,7 +179,7 @@ export const employeeDirectory = [
     id: 'demo-hr-leave',
     firstName: 'Имя специалиста',
     lastName: 'по отпускам (пример)',
-    position: 'HR-специалист · отпуска и льготы (пример)',
+    position: 'Специалист отдела кадров · отпуска и льготы (пример)',
     department: 'HR',
     division: 'Liverpool',
     branch: null,
@@ -190,7 +190,7 @@ export const employeeDirectory = [
     mentorId: null,
     avatar: null,
     responsibilities: 'Помощь с вопросами об отпусках и связанных внутренних процедурах. Демонстрационное описание.',
-    contactTopics: ['Ежегодный отпуск', 'Больничный и отсутствие', 'HR-политики'],
+    contactTopics: ['Ежегодный отпуск', 'Больничный и отсутствие', 'Кадровые политики'],
     contactInformation: null,
     isPlaceholder: true,
   },
@@ -215,7 +215,18 @@ export const currentEmployee = {
   isPlaceholder: true,
 };
 
-export const employeeRecords = [...employeeDirectory, currentEmployee];
+// Demo workspace identities have no real employee names or contact details.
+// They are excluded from the employee map until an approved directory is connected.
+export const workspaceDemoProfiles = [
+  { id: 'demo-workspace-quality', firstName: 'Демо', lastName: 'ОКК', position: 'Специалист ОКК (демо)',
+    department: 'Отдел контроля качества', branch: null, systemRole: 'employee', mentorshipStatus: 'not-assigned', mentorId: null, workspaceRole: 'quality', avatar: null, isPlaceholder: true },
+  { id: 'demo-workspace-director', firstName: 'Демо', lastName: 'Директор', position: 'Директор филиала (демо)',
+    department: 'Филиальная сеть', branch: 'DemirBank-Manas Branch', systemRole: 'employee', mentorshipStatus: 'not-assigned', mentorId: null, workspaceRole: 'director', avatar: null, isPlaceholder: true },
+  { id: 'demo-workspace-people', firstName: 'Демо', lastName: 'ОРП', position: 'Специалист ОРП (демо)',
+    department: 'Отдел развития персонала', branch: null, systemRole: 'hr_admin', mentorshipStatus: 'not-assigned', mentorId: null, workspaceRole: 'people', avatar: null, isPlaceholder: true },
+];
+
+export const employeeRecords = [...employeeDirectory, currentEmployee, ...workspaceDemoProfiles];
 
 export function findAssignedMentor(records, employeeId) {
   const employee = records.find((person) => person.id === employeeId);

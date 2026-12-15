@@ -1,0 +1,728 @@
+.deposit-training {
+    display: grid;
+    gap: 20px;
+    margin-top: 24px;
+}
+
+.deposit-training-heading,
+.deposit-activity-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.deposit-training-heading .eyebrow {
+    color: var(--red);
+}
+
+.deposit-training-heading p,
+.deposit-activity-heading p {
+    margin: 6px 0 0;
+    color: var(--muted);
+}
+
+.deposit-training-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+}
+
+.deposit-training-tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: #5e6672;
+    padding: 10px 15px;
+    font-weight: 700;
+}
+
+.deposit-training-tabs button.selected {
+    border-color: #e6b4ac;
+    background: var(--red-soft);
+    color: var(--red);
+}
+
+.deposit-section-content {
+    display: grid;
+    gap: 16px;
+    animation: deposit-window-in .2s ease-out;
+}
+
+@keyframes deposit-window-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.deposit-window-navigation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+}
+
+.deposit-window-button {
+    display: grid;
+    gap: 6px;
+    min-height: 68px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    padding: 12px 15px;
+    text-align: left;
+}
+
+.deposit-window-button.next {
+    text-align: right;
+}
+
+.deposit-window-button:not(:disabled):hover {
+    border-color: #d8a69e;
+    background: #fffafa;
+}
+
+.deposit-window-button:disabled {
+    cursor: not-allowed;
+    color: var(--muted);
+    opacity: .72;
+}
+
+.deposit-window-button small,
+.deposit-window-hint {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.deposit-window-button b {
+    color: var(--red);
+}
+
+.deposit-window-position {
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.deposit-route-list,
+.deposit-mission-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.deposit-route-step,
+.deposit-mission-list button {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    padding: 14px;
+    text-align: left;
+}
+
+.deposit-route-step:not(:disabled):hover,
+.deposit-mission-list button:hover {
+    border-color: #d8a69e;
+    background: #fffafa;
+}
+
+.deposit-route-step:disabled {
+    cursor: not-allowed;
+    background: #fafafa;
+    color: var(--muted);
+}
+
+.deposit-route-number {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: #f2f3f5;
+    color: var(--muted);
+    font-weight: 800;
+}
+
+.deposit-route-number.completed {
+    background: #eaf5ee;
+    color: var(--green);
+}
+
+.deposit-route-copy {
+    display: grid;
+    flex: 1;
+    gap: 4px;
+}
+
+.deposit-route-copy small {
+    color: var(--muted);
+}
+
+.deposit-route-status {
+    color: var(--red);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.deposit-route-status.completed {
+    color: var(--green);
+}
+
+.deposit-mission-list button > span:first-child {
+    flex: 0 0 auto;
+}
+
+.deposit-mission-arrow {
+    margin-left: auto;
+    color: var(--red);
+}
+
+.deposit-video-card,
+.deposit-content-card,
+.deposit-activity-card {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    padding: 20px;
+}
+
+.deposit-video-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 360px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .15), transparent 28%), linear-gradient(130deg, #81251e, #bd4735 58%, #d0654f);
+    color: white;
+    padding: 36px;
+    text-align: center;
+}
+
+.deposit-video-placeholder > span {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .16);
+    font-size: 28px;
+}
+
+.deposit-video-placeholder div {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+}
+
+.deposit-video-placeholder b {
+    font-size: clamp(21px, 2.6vw, 32px);
+}
+
+.deposit-video-placeholder small {
+    color: rgba(255, 255, 255, .82);
+}
+
+.deposit-video-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.deposit-timecodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.deposit-timecodes button {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--red);
+    padding: 7px 11px;
+    font-weight: 700;
+}
+
+.deposit-timecodes button.selected {
+    background: var(--red-soft);
+    border-color: #e6b4ac;
+}
+
+.deposit-transcript-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    border: 1px solid #e6b4ac;
+    border-radius: 9px;
+    background: var(--red-soft);
+    color: var(--red);
+    padding: 9px 12px;
+    font-weight: 700;
+}
+
+.deposit-transcript-toggle span {
+    font-size: 18px;
+}
+
+.deposit-transcript {
+    display: grid;
+    gap: 0;
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.deposit-transcript h3 {
+    margin: 0 0 8px;
+}
+
+.deposit-transcript section {
+    border-top: 1px solid var(--line);
+    padding: 14px 8px;
+}
+
+.deposit-transcript section.selected {
+    border-radius: 9px;
+    background: #fff7f5;
+}
+
+.deposit-transcript section > button {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    padding: 0;
+    text-align: left;
+}
+
+.deposit-transcript section > button span {
+    color: var(--red);
+    font-weight: 800;
+}
+
+.deposit-transcript section p {
+    margin: 10px 0 0;
+    color: #525b66;
+    line-height: 1.65;
+}
+
+.deposit-content-card h3,
+.deposit-activity-card h4 {
+    margin: 0 0 10px;
+}
+
+.deposit-content-card > p:first-of-type,
+.deposit-activity-card > p {
+    color: var(--muted);
+}
+
+.deposit-content-card > small {
+    display: block;
+    color: var(--muted);
+    margin-top: 12px;
+}
+
+.deposit-table-wrap {
+    overflow-x: auto;
+    margin-top: 16px;
+}
+
+.deposit-product-table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 760px;
+    font-size: 14px;
+}
+
+.deposit-product-table th,
+.deposit-product-table td {
+    border-bottom: 1px solid var(--line);
+    padding: 12px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.deposit-product-table thead th {
+    background: #faf7f6;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.deposit-product-table tbody th {
+    color: var(--ink);
+    min-width: 140px;
+}
+
+.deposit-key-points {
+    display: grid;
+    gap: 12px;
+    padding-left: 20px;
+    margin-bottom: 0;
+}
+
+.deposit-key-points li {
+    line-height: 1.55;
+}
+
+.deposit-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.deposit-summary-grid div {
+    display: grid;
+    gap: 6px;
+    min-height: 88px;
+    align-content: center;
+    border-radius: 12px;
+    background: #faf7f6;
+    padding: 14px;
+}
+
+.deposit-summary-grid b {
+    color: var(--red);
+    font-size: 21px;
+}
+
+.deposit-summary-grid span {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.deposit-details-list {
+    display: grid;
+    gap: 8px;
+}
+
+.deposit-details-list details {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.deposit-details-list summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.deposit-details-list details p {
+    margin-bottom: 0;
+    color: var(--muted);
+    line-height: 1.55;
+}
+
+.deposit-details-list details ul {
+    margin-bottom: 0;
+    color: var(--muted);
+    line-height: 1.55;
+}
+
+.deposit-activity-heading h3,
+.deposit-activity-heading h4 {
+    margin: 0;
+}
+
+.deposit-activity-card {
+    display: grid;
+    gap: 12px;
+}
+
+.deposit-activity-card small {
+    color: var(--muted);
+}
+
+.deposit-activity-heading .pill {
+    flex: 0 0 auto;
+}
+
+.deposit-quiz-question {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.deposit-quiz-options,
+.deposit-scenario-responses {
+    display: grid;
+    gap: 8px;
+}
+
+.deposit-quiz-options button {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: white;
+    color: var(--ink);
+    padding: 12px 14px;
+    text-align: left;
+    line-height: 1.4;
+}
+
+.deposit-quiz-options button:hover:not(:disabled) {
+    border-color: #d8a69e;
+    background: #fffafa;
+}
+
+.deposit-quiz-options button.is-correct {
+    border-color: #9ac8ab;
+    background: #f0f8f3;
+    color: #226d42;
+}
+
+.deposit-quiz-options button.is-wrong {
+    border-color: #e2a19a;
+    background: #fff4f2;
+    color: var(--red-dark);
+}
+
+.deposit-feedback {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+}
+
+.deposit-feedback p {
+    margin: 0;
+}
+
+.deposit-quiz-result {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+}
+
+.deposit-quiz-result strong {
+    color: var(--red);
+    font-size: 20px;
+}
+
+.deposit-quiz-result p {
+    margin: 0;
+}
+
+.deposit-flashcard {
+    display: grid;
+    place-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 245px;
+    padding: 28px;
+    border: 0;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #9f2e22, #ca614d);
+    color: #fff;
+    text-align: center;
+    box-shadow: var(--shadow);
+}
+
+.deposit-flashcard.flipped {
+    background: linear-gradient(135deg, #415c7b, #597e9e);
+}
+
+.deposit-flashcard small,
+.deposit-flashcard span {
+    color: rgba(255, 255, 255, .82);
+}
+
+.deposit-flashcard strong {
+    max-width: 720px;
+    font-size: clamp(20px, 3vw, 30px);
+    line-height: 1.35;
+}
+
+.deposit-card-controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.deposit-calc-question {
+    font-size: 18px;
+    line-height: 1.55;
+}
+
+.deposit-calc-form {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.deposit-calc-form label {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 220px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.deposit-calc-form input {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink);
+    padding: 10px 12px;
+}
+
+.deposit-feedback.is-correct p,
+.deposit-content-card .success-note {
+    color: var(--green);
+}
+
+.deposit-feedback.is-wrong p,
+.deposit-content-card .error-note {
+    color: var(--red);
+}
+
+.deposit-scenario-responses {
+    margin-top: 6px;
+}
+
+.deposit-scenario-responses button {
+    width: 100%;
+    text-align: left;
+    line-height: 1.5;
+}
+
+.deposit-content-card blockquote {
+    border-left: 3px solid var(--red);
+    border-radius: 0 10px 10px 0;
+    background: #fff7f5;
+    margin: 14px 0;
+    padding: 16px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.deposit-score-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(100px, 2fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.deposit-score-track {
+    overflow: hidden;
+    height: 9px;
+    border-radius: 99px;
+    background: #eff0f2;
+}
+
+.deposit-score-track i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--red);
+}
+
+.deposit-score-row b {
+    color: var(--red);
+}
+
+@media (max-width: 680px) {
+    .deposit-training-heading,
+    .deposit-activity-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .deposit-video-placeholder {
+        min-height: 230px;
+        padding: 22px;
+    }
+
+    .deposit-video-card,
+    .deposit-content-card,
+    .deposit-activity-card {
+        padding: 15px;
+    }
+
+    .deposit-score-row {
+        grid-template-columns: 1fr auto;
+        gap: 6px 12px;
+    }
+
+    .deposit-score-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .deposit-window-navigation {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .deposit-window-position {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        text-align: center;
+    }
+
+    .deposit-window-button.previous {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .deposit-window-button.next {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .deposit-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .deposit-route-step {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .deposit-route-status {
+        margin-left: 49px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deposit-section-content {
+        animation: none;
+    }
+}
